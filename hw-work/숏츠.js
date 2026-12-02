@@ -323,8 +323,107 @@
     window.scrollTo(0, y);
   }
 
+  // ── 12/3 🆕 HW롱폼 「스캐너」 = 한판 롱폼 스캐너(갈래마다) · 카드 = 해외쇼츠 스캐너 틀(링크 복사 · 원본 · 채널 방문) ──
+  //   자료 = 채널폰.py 가 cp 가지 <메인 열쇠>/scan/목록.json · scan/<n>.json 에 올림(20시간마다 새로)
+  var 스캔 = { 판: null, 목록: null, 자료: {}, 갈래: "", 거름: "", 말: "" };
+  try { 스캔.갈래 = sessionStorage.getItem("hw_scan_kind") || ""; } catch (e) {}
+  function 숫(n) { n = +n || 0; if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, "") + "억"; if (n >= 1e4) return (n / 1e4).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "만"; return n.toLocaleString(); }
+  function 길이(s) { s = +s || 0; var m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60) + "분" : m + "분"; }
+  var 말이름 = { ko: "🇰🇷 한국어", en: "🇺🇸 영어", ja: "🇯🇵 일본어" };
+  function 칩(글, 켬, 할일) { var a = el("button", "os-chip" + (켬 ? " on" : ""), 글); a.type = "button"; a.onclick = 할일; return a; }
+  function 딱(글, 꼴) { return el("span", "sc-b" + (꼴 ? " " + 꼴 : ""), 글); }
+  function 고리(글, 주소) { var a = el("a", "os-btn", 글); a.href = 주소 || "#"; a.target = "_blank"; a.rel = "noopener"; return a; }
+  function 영상카드(r) {
+    var c = el("div", "os-card");
+    var 줄 = el("div", "sc-row");
+    var 그 = el("img"); 그.loading = "lazy"; 그.alt = ""; 그.src = String(r.썸네일 || "").replace("maxresdefault", "mqdefault"); 줄.appendChild(그);
+    var 글 = el("div"); 글.style.minWidth = "0";
+    글.appendChild(el("div", "sc-t", r.제목 || ""));
+    글.appendChild(el("div", "os-sub", [r.채널 + (r.구독 ? " · 구독 " + 숫(r.구독) : ""), "조회 " + 숫(r.조회), 길이(r.길이초), (r.올린지일 != null ? r.올린지일 + "일 전" : r.올린때 || "")].filter(Boolean).join(" · ")));
+    줄.appendChild(글); c.appendChild(줄);
+    var 배 = el("div");
+    if (r.배수) 배.appendChild(딱("🔥 평소의 " + r.배수 + "배", r.급 >= 3 ? "r" : "y"));
+    if (r.씨앗) 배.appendChild(딱("⭐ 레퍼런스", "y"));
+    if (r.신흥) 배.appendChild(딱("🌱 신흥", "n"));
+    if (r.말 && r.말 !== "ko") 배.appendChild(딱(말이름[r.말] || r.말));
+    c.appendChild(배);
+    var 단 = el("div", "sc-btns"), m = el("div", "os-msg");
+    var 복 = el("button", "os-btn", "🔗 링크 복사"); 복.type = "button"; 복.onclick = function () { 복사(r.주소, m, 복); };
+    단.appendChild(복); 단.appendChild(고리("▶ 원본", r.주소)); 단.appendChild(고리("📺 채널 방문", r.채널주소));
+    c.appendChild(단); c.appendChild(m);
+    return c;
+  }
+  function 채널카드(h) {
+    var c = el("div", "os-card");
+    var 줄 = el("div", "sc-row");
+    if (h.썸네일) { var 그 = el("img", "sc-ch"); 그.loading = "lazy"; 그.alt = ""; 그.src = h.썸네일; 줄.appendChild(그); }
+    var 글 = el("div"); 글.style.minWidth = "0";
+    글.appendChild(el("div", "sc-t", "📺 " + (h.채널 || h.id)));
+    글.appendChild(el("div", "os-sub", ["구독 " + 숫(h.구독), "영상 " + 숫(h.영상수), "떡상 " + (h.떡상수 || 0) + "편", "평소 " + 숫(h.가운데조회) + "회", h.만든날 ? h.만든날.slice(0, 4) + "년 개설" : ""].filter(Boolean).join(" · ")));
+    줄.appendChild(글); c.appendChild(줄);
+    var 배 = el("div");
+    if (h.씨앗) 배.appendChild(딱("⭐ 레퍼런스", "y"));
+    if (h.신흥) 배.appendChild(딱("🌱 신흥", "n"));
+    if (h.말 && h.말 !== "ko") 배.appendChild(딱(말이름[h.말] || h.말));
+    if (h.찾은곳 && !h.씨앗) 배.appendChild(딱(h.찾은곳));
+    c.appendChild(배);
+    var 단 = el("div", "sc-btns"); 단.appendChild(고리("📺 채널 방문", h.주소)); c.appendChild(단);
+    return c;
+  }
+  function 스캔그리기() {
+    var 판 = 스캔.판; if (!판) return;
+    판.innerHTML = "";
+    var 갈들 = (스캔.목록 && 스캔.목록.갈래들) || [];
+    if (!갈들.length) { 판.appendChild(el("div", "os-empty", "스캐너 자료가 아직 없어요 — 한판 스캐너가 돌고 나면 저절로 떠요")); return; }
+    var 지금 = 갈들.filter(function (g) { return g.갈래 === 스캔.갈래; })[0] || 갈들[0];
+    if (갈들.length > 1) {                                   // 갈래(지식 · 운동 …)가 늘면 고르는 줄
+      var g줄 = el("div", "os-jump");
+      갈들.forEach(function (g) { g줄.appendChild(칩(g.갈래, g === 지금, function () { 스캔.갈래 = g.갈래; try { sessionStorage.setItem("hw_scan_kind", g.갈래); } catch (e) {} 스캔그리기(); })); });
+      판.appendChild(g줄);
+    }
+    var d = 스캔.자료[지금.파일];
+    if (!d) {
+      판.appendChild(el("div", "os-empty", "불러오는 중…"));
+      fetch(raw(열쇠() + "/scan/" + 지금.파일)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) { 스캔.자료[지금.파일] = j; 스캔그리기(); })
+        .catch(function () { 판.innerHTML = '<div class="os-empty">스캐너를 못 불러왔어요 — 잠시 뒤 다시 열어 주세요</div>'; });
+      return;
+    }
+    var 줄들 = d.줄 || [], 채널들 = d.채널들 || [];
+    판.appendChild(el("div", "os-sub", "🔭 " + 지금.갈래 + " · " + (d.설명 || "") + " · " + (d.때 || "") + " 기준 · 떡상 " + (d.줄수 || 줄들.length) + "편 · 채널 " + (d.채널수 || 채널들.length) + "곳(레퍼런스 " + (d.씨앗수 || 0) + ")"));
+    var 거 = [["", "전체", 줄들.length], ["씨앗", "⭐ 레퍼런스", 줄들.filter(function (r) { return r.씨앗; }).length], ["신흥", "🌱 신흥", 줄들.filter(function (r) { return r.신흥; }).length], ["급3", "🔥 10배↑", 줄들.filter(function (r) { return r.급 >= 3; }).length], ["채널", "📺 채널 창고", 채널들.length]];
+    var f줄 = el("div", "os-jump");
+    거.forEach(function (x) { f줄.appendChild(칩(x[1] + " " + x[2], 스캔.거름 === x[0], function () { 스캔.거름 = x[0]; 스캔그리기(); })); });
+    판.appendChild(f줄);
+    var 말들 = []; (스캔.거름 === "채널" ? 채널들 : 줄들).forEach(function (r) { if (r.말 && 말들.indexOf(r.말) < 0) 말들.push(r.말); });
+    if (말들.length > 1) {
+      var l줄 = el("div", "os-jump");
+      [""].concat(말들).forEach(function (k) { l줄.appendChild(칩(k ? (말이름[k] || k) : "🌐 모든 말", 스캔.말 === k, function () { 스캔.말 = k; 스캔그리기(); })); });
+      판.appendChild(l줄);
+    }
+    var 말맞음 = function (r) { return !스캔.말 || r.말 === 스캔.말; };
+    if (스캔.거름 === "채널") {
+      var 창 = 채널들.filter(말맞음);
+      if (!창.length) 판.appendChild(el("div", "os-empty", "이 조건엔 채널이 없어요"));
+      창.slice(0, 200).forEach(function (h) { 판.appendChild(채널카드(h)); });
+      return;
+    }
+    var s = 줄들.filter(function (r) { return 말맞음(r) && (!스캔.거름 || (스캔.거름 === "급3" ? r.급 >= 3 : r[스캔.거름])); });
+    if (!s.length) 판.appendChild(el("div", "os-empty", "이 조건엔 영상이 없어요"));
+    s.slice(0, 150).forEach(function (r) { 판.appendChild(영상카드(r)); });
+    if (s.length > 150) 판.appendChild(el("div", "os-empty", "위 150편까지 보여요(전체 " + s.length + "편)"));
+  }
+
   window.HW숏츠 = {
     열쇠: 열쇠,
+    스캐너: function (판칸) {
+      스캔.판 = 판칸;
+      if (!열쇠()) { 판칸.innerHTML = '<div class="os-empty">메인 링크로 연 폰에서만 보여요</div>'; return; }
+      판칸.innerHTML = '<div class="os-empty">불러오는 중…</div>';
+      fetch(raw(열쇠() + "/scan/" + encodeURIComponent("목록.json"))).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) { 스캔.목록 = j; 스캔.자료 = {}; 스캔그리기(); })
+        .catch(function () { 스캔.목록 = { 갈래들: [] }; 스캔그리기(); });
+    },
     꼴: function (m) { 보는꼴 = m === "롱폼" ? "롱폼" : "숏츠"; 다시(); },
     열기: function (k, 판칸, 머리) {
       판 = 판칸;

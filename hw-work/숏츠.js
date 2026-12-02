@@ -80,8 +80,15 @@
     if (곳 === "유튜브") {
       var r = 제.map(function (x, i) { return [제.length > 1 ? "제목 " + (i + 1) : "제목", x]; });
       if (롱폼(p)) {                                      // 12/3 영상공방 롱폼 = 설명란에 타임라인까지 한 번에 + 타임라인만 따로
+        // 12/3 영상공방 「설명 칸에 설명·타임라인·해시태그를 다 붙여 넣음」 → 설명은 거르지 않고 통째 · 이미 든 것은 다시 안 붙임(두 번 ✗)
+        var 원 = String(p.설명 || "").trim();
         var 타 = String(p.타임라인 || "").trim();
-        r.push(["설명란 (설명 + 타임라인 + 해시태그)", 붙([본, 타, 해])]);
+        var 덧 = [원];
+        if (타 && 원.indexOf(타) < 0) 덧.push(타);
+        var 남해 = t.filter(function (x) { return !new RegExp("(^|\\s)" + x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s|$)").test(원); }).join(" ");
+        if (남해) 덧.push(남해);
+        r.push(["설명란 (한 번에 복사)", 붙(덧)]);
+        if (!타) 타 = 원.split("\n").filter(function (줄) { return /^\s*\d{1,2}:\d{2}/.test(줄); }).join("\n").trim();   // 타임라인 칸이 비면 설명 속 「0:00 …」 줄을 뽑음
         if (타) r.push(["타임라인만", 타]);
         var 태 = (p.태그 && p.태그.length) ? p.태그 : t.map(function (x) { return x.slice(1); });
         r.push(["태그 (쉼표)", [].concat(태).map(function (x) { return String(x).replace(/^#+/, "").trim(); }).filter(Boolean).join(", ")]);

@@ -299,12 +299,76 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       if (!쇼츠줄) 쇼츠줄 = 위줄([["한판", "🌏 한판"], ["OM2", "🎬 OM2"]], function (n) { 쇼츠지금 = n; try { sessionStorage.setItem("hw_sh_tab", n); } catch (e) {} 보기("해외쇼츠"); });
       return 쇼츠줄;
     }
+    // 12/3 om2 도우미 정식 부탁(사장님 「폰 작업실 메뉴 단추 완벽하게」) = ntfy 통로
+    //   폰 → PC 쪽지: POST OM2_보냄 {채널,하는일(만들기|자동켜기|자동끄기),t,sig} · sig = HMAC-SHA256(받기열쇠, 채널|하는일|t)
+    //   ★서명 열쇠 = 이 폰에만 있는 받기열쇠(hw_r2_<메인 k> · 링크 #r= 로 한 번) · 모두비밀은 공개 cp 가지 경로에 보여 열쇠로 ✗ · 열쇠는 쪽지·주소·코드에 안 넣음★
+    //   PC → 폰 상태: GET OM2_상태 마지막 글 {때, 채널:[{이름,자동,하루편수}], 지금:{채널,주제,상태,시작,끝,까닭}, 알림}
+    var OM2_보냄 = "https://ntfy.sh/hwom2jobd595dd77f9e1ce1c9189", OM2_상태 = "https://ntfy.sh/hwom2ste9da15ae1912c6ceecc5/json?poll=1&since=12h";
+    var OM2고른 = ""; try { OM2고른 = sessionStorage.getItem("hw_om2_ch") || ""; } catch (e) {}
+    function OM2열쇠() { var k = HW숏츠.열쇠(); return k ? 기억읽기("hw_r2_" + k) : ""; }
+    function OM2서명(글) {
+      var 키 = OM2열쇠(), en = new TextEncoder();
+      return crypto.subtle.importKey("raw", en.encode(키), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+        .then(function (k) { return crypto.subtle.sign("HMAC", k, en.encode(글)); })
+        .then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join(""); });
+    }
     function OM2판() {
       var d = 지식틀("OM2");
-      if (d.dataset.on === "1") return;
-      d.dataset.on = "1";
-      // 12/3 사장님(om2 도우미 전달) = OM2 는 한 계정 한 브라우저 · 폰에서 열면 PC 일꾼 크롬 로그인이 끊겨 굽기가 멈춤 → 폰에서 OM2 사이트 여는 단추 뺌
-      안내판(d, "🎬 OM2", "OM2 로그인은 PC 일꾼 크롬 한 곳에서만 해요(폰에서 열면 PC 쪽 로그인이 끊겨 만들기가 멈춰요) · 여기엔 곧 「채널 고르기 → 만들기(한 편) · 자동(매일)」 단추가 들어와요 · 완성본은 「채널숏츠」 로 와요", []);
+      d.innerHTML = "";
+      var c = document.createElement("div"); c.className = "os-card"; c.style.margin = "14px";
+      function 줄(태그, 반, 글) { var e = document.createElement(태그); if (반) e.className = 반; if (글 != null) e.textContent = 글; c.appendChild(e); return e; }
+      var 머 = 줄("div", "os-title", "🎬 OM2");
+      var 새 = document.createElement("button"); 새.type = "button"; 새.className = "os-chip"; 새.textContent = "새로고침"; 새.style.cssText = "float:right;font-size:12px";
+      새.onclick = function () { OM2판(); }; 머.appendChild(새);
+      줄("div", "os-sub", "OM2 로그인은 PC 일꾼 크롬 한 곳에서만 해요 · 폰에서 OM2 사이트를 열지 마세요(PC 쪽 로그인이 끊겨 만들기가 멈춰요) · 한 편 약 13크레딧 · 10~40분 · 완성본은 「채널숏츠」 로 와요");
+      var 채칸 = 줄("div"); 채칸.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px";
+      var 상칸 = 줄("div", "os-sub", "일꾼 소식 불러오는 중…"); 상칸.style.cssText = "margin:10px 0;font-size:14.5px;line-height:1.55;color:#e8e8ee";
+      var 단칸 = 줄("div");
+      var 말 = 줄("div", "os-msg", ""); 말.style.minHeight = "1.4em";
+      d.appendChild(c);
+      if (!OM2열쇠()) { 말.textContent = "이 폰은 아직 받기열쇠가 없어요 · 다운로드 폴더 링크 파일의 메인폰 링크(끝 #r=)를 이 폰 브라우저로 한 번 열면 단추가 켜져요"; }
+      function 보내기(하는일, 단추) {
+        if (!OM2고른) { 말.textContent = "먼저 채널을 골라 주세요"; return; }
+        if (!OM2열쇠()) return;
+        var t = Math.floor(Date.now() / 1000), 글 = OM2고른 + "|" + 하는일 + "|" + t;
+        단추.disabled = true; 말.textContent = "보내는 중…";
+        OM2서명(글).then(function (sig) {
+          return fetch(OM2_보냄, { method: "POST", body: JSON.stringify({ 채널: OM2고른, 하는일: 하는일, t: t, sig: sig }) });
+        }).then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          말.className = "os-msg ok";
+          말.textContent = 하는일 === "만들기" ? "✓ 쪽지 보냄 · 10분 안에 PC 일꾼이 시작해요" : "✓ 쪽지 보냄 · 10분 안에 " + (하는일 === "자동켜기" ? "자동 켜짐" : "자동 꺼짐");
+          try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) {}
+        }).catch(function (e) { 말.className = "os-msg"; 말.textContent = "못 보냈어요(" + (e && e.message || "") + ") · 잠시 뒤 다시"; })
+          .then(function () { 단추.disabled = false; });
+      }
+      fetch(OM2_상태 + "&t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (txt) {
+        var 끝글 = null;
+        txt.split("\n").forEach(function (l) { try { var j = JSON.parse(l); if (j.event === "message" && j.message) 끝글 = j; } catch (e) {} });
+        if (!끝글) { 상칸.textContent = "⚠ 일꾼 소식 없음(12시간 넘게 새 글 없음) · PC 일꾼이 켜져 있는지 봐 주세요"; return; }
+        var s = JSON.parse(끝글.message), 채널들 = s.채널 || [];
+        if (!OM2고른 && 채널들.length === 1) OM2고른 = 채널들[0].이름;
+        채널들.forEach(function (ch) {
+          var b = document.createElement("button"); b.type = "button";
+          b.className = "os-chip" + (ch.이름 === OM2고른 ? " on" : ""); b.textContent = (ch.이름 === OM2고른 ? "✓ " : "") + ch.이름 + (ch.자동 ? " · 자동" : "");
+          b.style.cssText = "font-size:14px;padding:8px 12px";
+          b.onclick = function () { OM2고른 = ch.이름; try { sessionStorage.setItem("hw_om2_ch", ch.이름); } catch (e) {} OM2판(); };
+          채칸.appendChild(b);
+        });
+        if (!채널들.length) 채칸.textContent = "채널 목록이 아직 없어요";
+        var 지 = s.지금 || {}, 상 = [];
+        if (지.상태) 상.push((지.상태 === "만드는 중" ? "⏳ " : 지.상태 === "끝" ? "✅ " : "⛔ ") + "지금 편: " + [지.채널, 지.주제].filter(Boolean).join(" · ") + " — " + (지.상태 === "끝" ? "완성" : 지.상태) + (지.까닭 ? " (" + 지.까닭 + ")" : ""));
+        if (s.알림) 상.push("📢 " + s.알림);
+        상.push("일꾼 소식: " + (s.때 || new Date(끝글.time * 1000).toLocaleString("ko-KR")));
+        상칸.textContent = 상.join("\n"); 상칸.style.whiteSpace = "pre-line";
+        var 고 = 채널들.filter(function (x) { return x.이름 === OM2고른; })[0];
+        if (!고) { if (채널들.length) 말.textContent = "채널을 골라 주세요"; return; }
+        var 켬 = !!OM2열쇠();
+        var 만 = 큰단추("🎬 " + 고.이름 + " · 만들기(한 편)", function () { 보내기("만들기", 만); });
+        var 자 = 큰단추(고.자동 ? "⏸ 자동 끄기 (지금 매일 " + (고.하루편수 || 1) + "편)" : "▶ 자동 켜기 (매일 " + (고.하루편수 || 1) + "편)", function () { 보내기(고.자동 ? "자동끄기" : "자동켜기", 자); });
+        자.style.background = "#24242c"; 자.style.color = "var(--gold2)"; 자.style.border = "1px solid var(--gold)";
+        [만, 자].forEach(function (b) { b.disabled = !켬; if (!켬) b.style.opacity = ".45"; 단칸.appendChild(b); });
+      }).catch(function () { 상칸.textContent = "⚠ 일꾼 소식을 못 불러왔어요 · 새로고침"; });
     }
     function 지식줄만들기() {
       if (지식줄) return 지식줄;

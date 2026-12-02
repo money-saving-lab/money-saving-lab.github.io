@@ -183,8 +183,14 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       }
       return 칸들[이름];
     }
+    var 지금꼴 = "숏츠";
+    function 꼴머리() { return 지금꼴 === "롱폼" ? "🎞 채널 롱폼" : "🎬 채널 숏츠"; }
     function 보기(이름) {
-      os.hidden = 이름 !== "숏츠";
+      os.hidden = 이름 !== "숏츠" && 이름 !== "롱폼";
+      if (!os.hidden && HW숏츠.열쇠()) {                // 12/3 사장님 「채널숏츠 옆에 채널롱폼」 = 같은 목록을 꼴로 나눠 보임
+        지금꼴 = 이름; HW숏츠.꼴(이름);
+        document.getElementById("osh").textContent = 꼴머리();
+      }
       ["해외쇼츠", "머니랩"].forEach(function (n) { if (칸들[n]) 칸들[n].hidden = n !== 이름; });
       if (이름 === "해외쇼츠") 칸("해외쇼츠", URL_OS).hidden = false;
       if (이름 === "머니랩") 칸("머니랩", URL_).hidden = false;
@@ -196,9 +202,9 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       if (줄) return;
       줄 = document.createElement("nav");
       줄.setAttribute("style", "position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));background:rgba(8,10,24,.97);border-top:1px solid rgba(242,190,72,.4)");
-      [["해외쇼츠", "🌏 해외쇼츠"], ["숏츠", "🎬 채널 숏츠"], ["머니랩", "🛠 머니랩"]].forEach(function (x) {
+      [["해외쇼츠", "🌏 해외쇼츠"], ["숏츠", "🎬 채널숏츠"], ["롱폼", "🎞 채널롱폼"], ["머니랩", "🛠 머니랩"]].forEach(function (x) {
         var b = document.createElement("button"); b.type = "button"; b.dataset.n = x[0]; b.textContent = x[1];
-        b.setAttribute("style", "flex:1;min-height:42px;border-radius:11px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:14px;font-weight:800;cursor:pointer");
+        b.setAttribute("style", "flex:1;min-width:0;min-height:42px;padding:0 2px;border-radius:11px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;cursor:pointer");
         b.onclick = function () { 보기(x[0]); };
         줄.appendChild(b);
       });
@@ -225,7 +231,7 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       var k = HW숏츠.열쇠();
       if (!k) { 열쇠칸(); 메인줄(); return; }
       HW숏츠.열기(k, osl, function (머리, 하나) {
-        document.getElementById("osh").textContent = 하나 ? "🎬 " + 머리 : "🎬 채널 숏츠";
+        document.getElementById("osh").textContent = 하나 ? "🎬 " + 머리 : 꼴머리();
         if (!하나) 메인줄();
       });
     }

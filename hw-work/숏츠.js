@@ -79,6 +79,15 @@
     var 붙 = function (a) { return a.filter(Boolean).join("\n\n"); };
     if (곳 === "유튜브") {
       var r = 제.map(function (x, i) { return [제.length > 1 ? "제목 " + (i + 1) : "제목", x]; });
+      if (롱폼(p)) {                                      // 12/3 영상공방 롱폼 = 설명란에 타임라인까지 한 번에 + 타임라인만 따로
+        var 타 = String(p.타임라인 || "").trim();
+        r.push(["설명란 (설명 + 타임라인 + 해시태그)", 붙([본, 타, 해])]);
+        if (타) r.push(["타임라인만", 타]);
+        var 태 = (p.태그 && p.태그.length) ? p.태그 : t.map(function (x) { return x.slice(1); });
+        r.push(["태그 (쉼표)", [].concat(태).map(function (x) { return String(x).replace(/^#+/, "").trim(); }).filter(Boolean).join(", ")]);
+        r.push(["고정 댓글", p.고정댓글]);
+        return r;
+      }
       r.push(["설명 (해시태그 포함)", 붙([본, 해])]);
       r.push(["태그 (쉼표)", t.map(function (x) { return x.slice(1); }).filter(function (x) { return !/^(shorts|쇼츠)$/i.test(x); }).join(", ")]);
       r.push(["고정 댓글", p.고정댓글]);
@@ -145,7 +154,8 @@
   var 고른곳 = {};
   // 11/22 사장님: 원본이 틱톡 소재인 편 = 「틱톡 소재」 표시 · 틱톡 칸 뺌(원본과 겹침)
   function 틱톡소재(p) { return !!(p && (p.틱톡소재 || p.원본곳 === "틱톡")); }
-  function 그곳들(p) { var 바탕 = (p && p.곳들 && p.곳들.length) ? 곳들.filter(function (g) { return p.곳들.indexOf(g) >= 0; }) : 곳들; return 틱톡소재(p) ? 바탕.filter(function (g) { return g !== "틱톡"; }) : 바탕; }   // 11/23 채널마다 올릴 곳
+  function 롱폼(p) { return !!(p && (p.꼴 === "롱폼" || (채널표[p.id] && 채널표[p.id].꼴 === "롱폼"))); }   // 12/3 영상공방 롱폼 = 유튜브만
+  function 그곳들(p) { if (롱폼(p)) return ["유튜브"]; var 바탕 = (p && p.곳들 && p.곳들.length) ? 곳들.filter(function (g) { return p.곳들.indexOf(g) >= 0; }) : 곳들; return 틱톡소재(p) ? 바탕.filter(function (g) { return g !== "틱톡"; }) : 바탕; }   // 11/23 채널마다 올릴 곳
 
   // 11/22 사장님 「배경음악 설명은 폰 앱에서 보이게」 = 올리기.json 「배경음악」(한판이 넣음) · 없으면 칸 감춤
   function 음악칸(c, p) {
@@ -215,7 +225,8 @@
     위.appendChild(el("span", "os-pill", p.올릴날 ? "올릴 날 " + p.올릴날.slice(5).replace("-", "/") : "새 편"));
     var 곳s = 그곳들(p);
     if (틱톡소재(p)) 위.appendChild(el("span", "os-pill", "🎵 틱톡 소재 · 틱톡엔 안 올림"));
-    if (p.인스타빼기 || (p.곳들 && p.곳들.length && p.곳들.indexOf("인스타") < 0)) {   // 11/25 한판 방 = 메타 저작권 차단 위험 편
+    if (롱폼(p)) 위.appendChild(el("span", "os-pill", "🎬 롱폼 · 유튜브"));   // 12/3 영상공방 롱폼(인스타 ✗ 빨간 알약 대신)
+    else if (p.인스타빼기 || (p.곳들 && p.곳들.length && p.곳들.indexOf("인스타") < 0)) {   // 11/25 한판 방 = 메타 저작권 차단 위험 편
       var 인 = el("span", "os-pill", "🚫 인스타 ✗ · 유튜브만"); 인.style.cssText = "background:#5a1d1d;color:#ffb4ab;border-color:#a33";
       if (p.인스타빼기) 인.title = p.인스타빼기;
       위.appendChild(인);
@@ -226,10 +237,12 @@
     if (때들.length) 위.appendChild(el("span", "os-pill", 때들.join(" · ")));
     c.appendChild(위);
     c.appendChild(el("div", "os-title", 제목들(p)[0]));
-    var 받 = el("a", "os-big", "📂 드라이브에서 영상 받기");
+    var 썸 = p.썸네일들 || [];
+    var 받 = el("a", "os-big", 썸.length ? "📂 드라이브에서 영상 · 썸네일 " + 썸.length + "장 받기" : "📂 드라이브에서 영상 받기");
     받.href = 채널.폴더링크 || "#"; 받.target = "_blank"; 받.rel = "noopener";
     c.appendChild(받);
     c.appendChild(el("div", "os-sub", "파일 이름: " + (p.파일 || "") + (아이폰 ? " · 다운로드 → 파일 앱 → 공유 → 비디오 저장" : " · 다운로드 → 갤러리")));
+    if (썸.length) c.appendChild(el("div", "os-sub", "🖼 썸네일: " + 썸.join(" · ") + " — 같은 폴더에서 받아 유튜브 앱 「썸네일 수정」 에 넣으세요"));   // 12/3 영상공방 롱폼
     var 지금 = (곳s.indexOf(고른곳[p.id]) >= 0 && 고른곳[p.id]) || 곳s.filter(function (g) { return !올렸나(p.id, g); })[0] || 곳s[0];
     var 탭 = el("div", "os-tabs");
     곳s.forEach(function (g) {

@@ -86,6 +86,16 @@ h1 em{font-style:normal;color:var(--gold)}
 .os-msg.ok{color:#5cc28a}
 .os-done{display:block;width:100%;border:1px dashed #3a3a42;border-radius:11px;padding:10px;margin-top:8px;background:none;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
 .os-empty{color:var(--muted);text-align:center;padding:26px 0;font-size:14px}
+/* 12/3 HW롱폼 스캐너 카드(해외쇼츠 스캐너 틀) */
+.sc-row{display:flex;gap:10px;align-items:flex-start}
+.sc-row img{width:128px;height:72px;object-fit:cover;border-radius:9px;flex:none;background:#222}
+.sc-row img.sc-ch{width:48px;height:48px;border-radius:50%}
+.sc-t{font-weight:800;font-size:14.5px;line-height:1.38;word-break:keep-all;overflow-wrap:anywhere}
+.sc-b{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;margin:4px 4px 0 0;border:1px solid #3a3a42;color:var(--text)}
+.sc-b.r{color:#ff8a7a;border-color:#7a3530}.sc-b.y{color:var(--gold2);border-color:rgba(242,190,72,.5)}.sc-b.n{color:#5cc28a;border-color:#2f6b4c}
+.sc-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.sc-btns .os-btn{text-decoration:none;display:inline-block}
+.os-chip.on{background:var(--gold);color:#1a1204;border-color:var(--gold)}
+button.os-chip{font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 /* 11/23 사장님 「단추 누를 때 느낌 나게」 = 눌리면 쏙 들어가고 살짝 밝아짐 + 폰 진동(안드로이드) */
 button,a.big,a.os-big,a.os-chip,a.os-folder,.mu-copy,[role=button]{transition:transform .09s ease,filter .09s ease,box-shadow .09s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.mu-copy:active,[role=button]:active,.hw-press{transform:scale(.94);filter:brightness(1.18);box-shadow:0 0 0 3px rgba(242,190,72,.35) inset}
@@ -185,9 +195,7 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     }
     // 12/3 사장님 「메뉴 다섯 = 해외쇼츠 · 채널숏츠 · HW롱폼(스캐너 + 영상공방 리모컨) · 채널롱폼 · 머니랩」 → 🆕 HW롱폼 = 위 작은 줄 둘: 🎬 만들기(영상공방 리모컨) · 🔭 스캐너(한판 지식 스캐너)
     //   ★리모컨 주소(끝 글자 = 영상공방 열쇠)는 이 파일·저장소에 박지 않는다 → 사장님 폰에서 한 번 붙여 넣으면 그 폰 기억(localStorage)에만★
-    // 스캐너 갈래 = 한판 방이 만든 화면 주소(사장님 계정만 열리는 구글 주소면 그대로 넣어도 됨) · 사장님 「운동 카테고리를 하면 점점 늘어나니까 일단 스캐너라고」
-    //   → 주소 있는 갈래가 둘 넘으면 스캐너 칸 위에 갈래 고르는 줄이 저절로 생김(지식 · 운동 …) · 차례 = 이 목록 차례
-    var 스캐너갈래 = [["지식", ""]];
+    // 스캐너 = 한판 롱폼 스캐너 자료(드라이브 → 채널폰.py → cp 가지 <메인 열쇠>/scan/)를 카드로 · 갈래(지식 · 운동 …)는 자료에서 저절로 · 사장님 「운동 카테고리를 하면 점점 늘어나니까 일단 스캐너라고」
     var 리모컨칸 = "hw_ys_remote", 지식줄 = null, 지식판 = {}, 지식지금 = "만들기";
     try { 지식지금 = sessionStorage.getItem("hw_jk_tab") === "스캐너" ? "스캐너" : "만들기"; } catch (e) {}
     function 리모컨() { try { return localStorage.getItem(리모컨칸) || ""; } catch (e) { return ""; } }
@@ -236,26 +244,15 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     }
     function 스캐너판() {
       var d = 지식틀("스캐너");
-      var 있는 = 스캐너갈래.filter(function (x) { return x[1]; });
-      if (!있는.length) { 안내판(d, "🔭 스캐너 준비 중", "한판 방이 레퍼런스 채널 + 비슷한 신흥 강자(한국·해외)를 모으는 스캐너를 만들고 있어요 · 다 되면 여기에 바로 떠요"); return; }
       if (d.dataset.on === "1") return;
-      d.innerHTML = ""; d.dataset.on = "1";
-      var 고른 = ""; try { 고른 = sessionStorage.getItem("hw_scan_kind") || ""; } catch (e) {}
-      if (!있는.some(function (x) { return x[0] === 고른; })) 고른 = 있는[0][0];
-      var 높이 = "100%";
-      if (있는.length > 1) {                               // 갈래 고르는 줄(지식 · 운동 …)
-        var 줄2 = document.createElement("div"); 줄2.className = "os-jump"; 줄2.style.cssText = "display:flex;gap:6px;padding:6px 8px;margin:0;background:#05060d";
-        있는.forEach(function (x) {
-          var b = document.createElement("button"); b.type = "button"; b.className = "os-btn"; b.textContent = x[0];
-          if (x[0] === 고른) { b.style.background = "var(--gold)"; b.style.color = "#1a1204"; }
-          b.onclick = function () { try { sessionStorage.setItem("hw_scan_kind", x[0]); } catch (e) {} d.dataset.on = ""; 스캐너판(); };
-          줄2.appendChild(b);
-        });
-        d.appendChild(줄2); 높이 = "calc(100% - 44px)";
-      }
-      var u = 있는.filter(function (x) { return x[0] === 고른; })[0][1];
-      var f = document.createElement("iframe"); f.title = "스캐너 · " + 고른; f.setAttribute("allow", "clipboard-write; clipboard-read; web-share");
-      f.setAttribute("style", "width:100%;height:" + 높이 + ";border:0;background:#000"); f.src = u; d.appendChild(f);
+      d.dataset.on = "1"; d.innerHTML = "";
+      var 안 = document.createElement("div"); 안.style.padding = "10px 12px 24px"; d.appendChild(안);
+      var 위 = document.createElement("div"); 위.setAttribute("style", "display:flex;justify-content:flex-end;margin-bottom:6px");
+      var 새로 = document.createElement("button"); 새로.type = "button"; 새로.className = "os-btn"; 새로.textContent = "새로고침";
+      var 목 = document.createElement("div");
+      새로.onclick = function () { HW숏츠.스캐너(목); };
+      위.appendChild(새로); 안.appendChild(위); 안.appendChild(목);
+      HW숏츠.스캐너(목);
     }
     function 지식줄만들기() {
       if (지식줄) return 지식줄;

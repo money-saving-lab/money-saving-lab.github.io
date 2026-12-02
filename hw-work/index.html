@@ -200,8 +200,8 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     var 컴들 = [["1", "데스크탑1", "woong", "hw_ys_remote"], ["2", "데스크탑2", "서여니", "hw_ys_remote2"]];
     var 지식줄 = null, 지식판 = {}, 지식지금 = "만들기";
     // 12/3 사장님 「OM2 전용 메뉴를 HW쇼츠 안에 따로」 → ⚡ HW쇼츠 위 작은 줄 = 「한판」(해외쇼츠 화면) · 「OM2」(오피스메이커2 폰 메뉴)
-    //   OM2 = SA 아카데미 서비스 · 끼워 넣기 막음(X-Frame-Options DENY) → 새 창 단추 · 주소에 비밀 없음(로그인은 그 폰 브라우저에서 한 번 · om2 도우미 확인)
-    var URL_OM2 = "https://officemaker2.saacademy.co.kr/", 쇼츠줄 = null, 쇼츠지금 = "한판";
+    //   OM2 = SA 아카데미 서비스 · 12/3 새벽 폰 새 창 단추가 PC 로그인을 끊어 뺌(사이트 주소도 안 둠) → 만들기·자동 단추만(통로 정해지면)
+    var 쇼츠줄 = null, 쇼츠지금 = "한판";
     try { 쇼츠지금 = sessionStorage.getItem("hw_sh_tab") === "OM2" ? "OM2" : "한판"; } catch (e) {}
     try { 지식지금 = sessionStorage.getItem("hw_jk_tab") === "스캐너" ? "스캐너" : "만들기"; } catch (e) {}
     function 기억읽기(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
@@ -303,8 +303,8 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       var d = 지식틀("OM2");
       if (d.dataset.on === "1") return;
       d.dataset.on = "1";
-      안내판(d, "🎬 OM2 (오피스메이커2)", "OM2 쪽이 다른 화면 안에 띄우는 걸 막아 둬서 새 창으로 열려요 · 처음 한 번만 그 창에서 SA 계정으로 로그인 · 완성본 업로드 카드는 OM2 도우미가 생기면 「채널숏츠」 로 와요",
-        [큰단추("↗ OM2 열기", function () { window.open(URL_OM2, "_blank", "noopener"); })]);
+      // 12/3 사장님(om2 도우미 전달) = OM2 는 한 계정 한 브라우저 · 폰에서 열면 PC 일꾼 크롬 로그인이 끊겨 굽기가 멈춤 → 폰에서 OM2 사이트 여는 단추 뺌
+      안내판(d, "🎬 OM2", "OM2 로그인은 PC 일꾼 크롬 한 곳에서만 해요(폰에서 열면 PC 쪽 로그인이 끊겨 만들기가 멈춰요) · 여기엔 곧 「채널 고르기 → 만들기(한 편) · 자동(매일)」 단추가 들어와요 · 완성본은 「채널숏츠」 로 와요", []);
     }
     function 지식줄만들기() {
       if (지식줄) return 지식줄;

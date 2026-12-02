@@ -342,7 +342,7 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
         }).catch(function (e) { 말.className = "os-msg"; 말.textContent = "못 보냈어요(" + (e && e.message || "") + ") · 잠시 뒤 다시"; })
           .then(function () { 단추.disabled = false; });
       }
-      fetch(OM2_상태 + "&t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (txt) {
+      fetch(OM2_상태, { cache: "no-store" })   /* 12/3 ntfy 는 t= 를 제목 거르기로 읽음 → 캐시 깨기 글자 ✗ */.then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (txt) {
         var 끝글 = null;
         txt.split("\n").forEach(function (l) { try { var j = JSON.parse(l); if (j.event === "message" && j.message) 끝글 = j; } catch (e) {} });
         if (!끝글) { 상칸.textContent = "⚠ 일꾼 소식 없음(12시간 넘게 새 글 없음) · PC 일꾼이 켜져 있는지 봐 주세요"; return; }

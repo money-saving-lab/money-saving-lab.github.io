@@ -342,12 +342,10 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
         }).catch(function (e) { 말.className = "os-msg"; 말.textContent = "못 보냈어요(" + (e && e.message || "") + ") · 잠시 뒤 다시"; })
           .then(function () { 단추.disabled = false; });
       }
-      fetch(OM2_상태, { cache: "no-store" })   /* 12/3 ntfy 는 t= 를 제목 거르기로 읽음 → 캐시 깨기 글자 ✗ */.then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (txt) {
-        var 끝글 = null;
-        txt.split("\n").forEach(function (l) { try { var j = JSON.parse(l); if (j.event === "message" && j.message) 끝글 = j; } catch (e) {} });
-        if (!끝글) { 상칸.textContent = "⚠ 일꾼 소식 없음(12시간 넘게 새 글 없음) · PC 일꾼이 켜져 있는지 봐 주세요"; return; }
-        var s = JSON.parse(끝글.message), 채널들 = s.채널 || [];
-        if (!OM2고른 && 채널들.length === 1) OM2고른 = 채널들[0].이름;
+      // 12/3 사장님 「버튼 누르면 만드는 걸로」 = 상태 글을 못 읽어도 단추는 늘 보임(마지막으로 읽은 채널 목록 → 없으면 「시험」)
+      function 그리기(채널들, 지, 알림, 때) {
+        채칸.innerHTML = ""; 단칸.innerHTML = "";
+        if (!OM2고른 && 채널들.length) OM2고른 = 채널들[0].이름;
         채널들.forEach(function (ch) {
           var b = document.createElement("button"); b.type = "button";
           b.className = "os-chip" + (ch.이름 === OM2고른 ? " on" : ""); b.textContent = (ch.이름 === OM2고른 ? "✓ " : "") + ch.이름 + (ch.자동 ? " · 자동" : "");
@@ -355,20 +353,33 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
           b.onclick = function () { OM2고른 = ch.이름; try { sessionStorage.setItem("hw_om2_ch", ch.이름); } catch (e) {} OM2판(); };
           채칸.appendChild(b);
         });
-        if (!채널들.length) 채칸.textContent = "채널 목록이 아직 없어요";
-        var 지 = s.지금 || {}, 상 = [];
-        if (지.상태) 상.push((지.상태 === "만드는 중" ? "⏳ " : 지.상태 === "끝" ? "✅ " : "⛔ ") + "지금 편: " + [지.채널, 지.주제].filter(Boolean).join(" · ") + " — " + (지.상태 === "끝" ? "완성" : 지.상태) + (지.까닭 ? " (" + 지.까닭 + ")" : ""));
-        if (s.알림) 상.push("📢 " + s.알림);
-        상.push("일꾼 소식: " + (s.때 || new Date(끝글.time * 1000).toLocaleString("ko-KR")));
-        상칸.textContent = 상.join("\n"); 상칸.style.whiteSpace = "pre-line";
-        var 고 = 채널들.filter(function (x) { return x.이름 === OM2고른; })[0];
-        if (!고) { if (채널들.length) 말.textContent = "채널을 골라 주세요"; return; }
+        if (지) {
+          var 상 = [];
+          if (지.상태) 상.push((지.상태 === "만드는 중" ? "⏳ " : 지.상태 === "끝" ? "✅ " : "⛔ ") + "지금 편: " + [지.채널, 지.주제].filter(Boolean).join(" · ") + " — " + (지.상태 === "끝" ? "완성" : 지.상태) + (지.까닭 ? " (" + 지.까닭 + ")" : ""));
+          if (알림) 상.push("📢 " + 알림);
+          if (때) 상.push("일꾼 소식: " + 때);
+          상칸.textContent = 상.join("\n"); 상칸.style.whiteSpace = "pre-line";
+        }
+        var 고 = 채널들.filter(function (x) { return x.이름 === OM2고른; })[0] || 채널들[0];
+        if (!고) return;
+        OM2고른 = 고.이름;
         var 켬 = !!OM2열쇠();
         var 만 = 큰단추("🎬 " + 고.이름 + " · 만들기(한 편)", function () { 보내기("만들기", 만); });
         var 자 = 큰단추(고.자동 ? "⏸ 자동 끄기 (지금 매일 " + (고.하루편수 || 1) + "편)" : "▶ 자동 켜기 (매일 " + (고.하루편수 || 1) + "편)", function () { 보내기(고.자동 ? "자동끄기" : "자동켜기", 자); });
         자.style.background = "#24242c"; 자.style.color = "var(--gold2)"; 자.style.border = "1px solid var(--gold)";
         [만, 자].forEach(function (b) { b.disabled = !켬; if (!켬) b.style.opacity = ".45"; 단칸.appendChild(b); });
-      }).catch(function () { 상칸.textContent = "⚠ 일꾼 소식을 못 불러왔어요 · 새로고침"; });
+      }
+      var 옛목록 = null; try { 옛목록 = JSON.parse(localStorage.getItem("hw_om2_list") || "null"); } catch (e) {}
+      if (!Array.isArray(옛목록) || !옛목록.length) 옛목록 = [{ 이름: "시험", 자동: false, 하루편수: 1 }];
+      그리기(옛목록, null);                                  // 먼저 단추부터(소식은 뒤에 채움)
+      fetch(OM2_상태, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (txt) {   // 12/3 ntfy 는 t= 를 제목 거르기로 읽음 → 캐시 깨기 글자 ✗
+        var 끝글 = null;
+        txt.split("\n").forEach(function (l) { try { var j = JSON.parse(l); if (j.event === "message" && j.message) 끝글 = j; } catch (e) {} });
+        if (!끝글) { 상칸.textContent = "⚠ 일꾼 소식 없음(12시간 넘게 새 글 없음) · 단추는 그대로 눌러도 돼요(PC 일꾼이 켜지면 시작)"; return; }
+        var s = JSON.parse(끝글.message), 채널들 = (s.채널 && s.채널.length) ? s.채널 : 옛목록;
+        try { if (s.채널 && s.채널.length) localStorage.setItem("hw_om2_list", JSON.stringify(s.채널)); } catch (e) {}
+        그리기(채널들, s.지금 || {}, s.알림, s.때 || new Date(끝글.time * 1000).toLocaleString("ko-KR"));
+      }).catch(function () { 상칸.textContent = "⚠ 일꾼 소식을 못 불러왔어요 · 단추는 그대로 눌러도 돼요 · 새로고침"; });
     }
     function 지식줄만들기() {
       if (지식줄) return 지식줄;

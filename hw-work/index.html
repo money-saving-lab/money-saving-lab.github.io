@@ -186,7 +186,7 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     function 칸(이름, u) {
       if (!칸들[이름]) {
         var f = 이름 === "머니랩" ? document.getElementById("work") : document.createElement("iframe");
-        if (이름 !== "머니랩") { f.id = "work_os"; f.title = "HW쇼츠"; f.setAttribute("allow", "clipboard-write; clipboard-read; web-share"); f.style.cssText = document.getElementById("work").style.cssText; f.className = ""; document.body.appendChild(f); f.setAttribute("style", "position:fixed;inset:0;width:100%;height:calc(100% - 60px - env(safe-area-inset-bottom,0px));border:0;background:#000"); }
+        if (이름 !== "머니랩") { f.id = "work_os"; f.title = "HW쇼츠"; f.setAttribute("allow", "clipboard-write; clipboard-read; web-share"); f.style.cssText = document.getElementById("work").style.cssText; f.className = ""; document.body.appendChild(f); f.setAttribute("style", "position:fixed;left:0;right:0;top:calc(54px + env(safe-area-inset-top,0px));width:100%;height:calc(100% - 114px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#000"); }   // 12/3 위에 한판·OM2 줄
         else f.style.height = "calc(100% - 60px - env(safe-area-inset-bottom,0px))";
         f.onload = function () { f.classList.add("on"); f.style.opacity = "1"; };
         f.src = u; 칸들[이름] = f;
@@ -199,6 +199,10 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     // 12/3 사장님 「컴퓨터 고르기 단추 둘」 = 영상공방 리모컨 주소는 설치마다 따로 → 데스크탑1(woong · 옛 칸 hw_ys_remote 그대로) · 데스크탑2(서여니 · hw_ys_remote2) · 고른 컴퓨터 = hw_ys_pc
     var 컴들 = [["1", "데스크탑1", "woong", "hw_ys_remote"], ["2", "데스크탑2", "서여니", "hw_ys_remote2"]];
     var 지식줄 = null, 지식판 = {}, 지식지금 = "만들기";
+    // 12/3 사장님 「OM2 전용 메뉴를 HW쇼츠 안에 따로」 → ⚡ HW쇼츠 위 작은 줄 = 「한판」(해외쇼츠 화면) · 「OM2」(오피스메이커2 폰 메뉴)
+    //   OM2 = SA 아카데미 서비스 · 끼워 넣기 막음(X-Frame-Options DENY) → 새 창 단추 · 주소에 비밀 없음(로그인은 그 폰 브라우저에서 한 번 · om2 도우미 확인)
+    var URL_OM2 = "https://officemaker2.saacademy.co.kr/", 쇼츠줄 = null, 쇼츠지금 = "한판";
+    try { 쇼츠지금 = sessionStorage.getItem("hw_sh_tab") === "OM2" ? "OM2" : "한판"; } catch (e) {}
     try { 지식지금 = sessionStorage.getItem("hw_jk_tab") === "스캐너" ? "스캐너" : "만들기"; } catch (e) {}
     function 기억읽기(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
     function 고른컴() { var v = 기억읽기("hw_ys_pc"); return 컴들.filter(function (c) { return c[0] === v; })[0] || 컴들[0]; }
@@ -280,6 +284,28 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       위.appendChild(새로); 안.appendChild(위); 안.appendChild(목);
       HW숏츠.스캐너(목);
     }
+    function 위줄(목록, 누름) {
+      var d = document.createElement("div");
+      d.setAttribute("style", "position:fixed;left:0;right:0;top:0;z-index:9;display:flex;gap:6px;padding:calc(7px + env(safe-area-inset-top,0px)) 8px 7px;background:rgba(8,10,24,.97);border-bottom:1px solid rgba(242,190,72,.4)");
+      목록.forEach(function (x) {
+        var b = document.createElement("button"); b.type = "button"; b.dataset.n = x[0]; b.textContent = x[1];
+        b.setAttribute("style", "flex:1;min-height:38px;border-radius:10px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer");
+        b.onclick = function () { 누름(x[0]); };
+        d.appendChild(b);
+      });
+      document.body.appendChild(d); return d;
+    }
+    function 쇼츠줄만들기() {
+      if (!쇼츠줄) 쇼츠줄 = 위줄([["한판", "🌏 한판"], ["OM2", "🎬 OM2"]], function (n) { 쇼츠지금 = n; try { sessionStorage.setItem("hw_sh_tab", n); } catch (e) {} 보기("해외쇼츠"); });
+      return 쇼츠줄;
+    }
+    function OM2판() {
+      var d = 지식틀("OM2");
+      if (d.dataset.on === "1") return;
+      d.dataset.on = "1";
+      안내판(d, "🎬 OM2 (오피스메이커2)", "OM2 쪽이 다른 화면 안에 띄우는 걸 막아 둬서 새 창으로 열려요 · 처음 한 번만 그 창에서 SA 계정으로 로그인 · 완성본 업로드 카드는 OM2 도우미가 생기면 「채널숏츠」 로 와요",
+        [큰단추("↗ OM2 열기", function () { window.open(URL_OM2, "_blank", "noopener"); })]);
+    }
     function 지식줄만들기() {
       if (지식줄) return 지식줄;
       지식줄 = document.createElement("div");
@@ -309,8 +335,16 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
         지금꼴 = 이름; HW숏츠.꼴(이름);
         document.getElementById("osh").textContent = 꼴머리();
       }
-      ["해외쇼츠", "머니랩"].forEach(function (n) { if (칸들[n]) 칸들[n].hidden = n !== 이름; });
-      if (이름 === "해외쇼츠") 칸("해외쇼츠", URL_OS).hidden = false;
+      var 쇼 = 이름 === "해외쇼츠";
+      if (쇼) 쇼츠줄만들기();
+      if (쇼츠줄) {
+        쇼츠줄.hidden = !쇼;
+        Array.prototype.forEach.call(쇼츠줄.children, function (b) { var 켬 = b.dataset.n === 쇼츠지금; b.style.background = 켬 ? "var(--gold)" : "none"; b.style.color = 켬 ? "#1a1204" : "var(--gold2)"; });
+      }
+      if (지식판["OM2"]) 지식판["OM2"].hidden = !(쇼 && 쇼츠지금 === "OM2");
+      if (쇼 && 쇼츠지금 === "OM2") { OM2판(); 지식틀("OM2").hidden = false; }
+      ["해외쇼츠", "머니랩"].forEach(function (n) { if (칸들[n]) 칸들[n].hidden = n !== 이름 || (n === "해외쇼츠" && 쇼츠지금 !== "한판"); });
+      if (쇼 && 쇼츠지금 === "한판") 칸("해외쇼츠", URL_OS).hidden = false;
       if (이름 === "머니랩") 칸("머니랩", URL_).hidden = false;
       Array.prototype.forEach.call(줄.children, function (b) { b.style.background = b.dataset.n === 이름 ? "var(--gold)" : "none"; b.style.color = b.dataset.n === 이름 ? "#1a1204" : "var(--gold2)"; });
       try { 기억줄(이름); } catch (e) {}

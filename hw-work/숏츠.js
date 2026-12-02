@@ -304,11 +304,14 @@
     return s;
   }
 
-  var 자료 = null, 판 = null, 하나 = false;
+  var 자료 = null, 판 = null, 하나 = false, 보는꼴 = "숏츠";   // 12/3 사장님 「채널숏츠 옆에 채널롱폼 메뉴」 = 메인폰 아래 메뉴가 꼴로 나눔
+  function 롱폼채널(ch) { return ch.꼴 === "롱폼" || (ch.편 || []).some(function (p) { return p.꼴 === "롱폼"; }); }
   function 다시() {
+    if (!판 || !자료) return;
     var y = window.scrollY;
     판.innerHTML = "";
-    var 채널들 = 하나 ? [자료] : (자료.채널들 || []);
+    var 채널들 = 하나 ? [자료] : (자료.채널들 || []).filter(function (ch) { return (보는꼴 === "롱폼") === 롱폼채널(ch); });
+    if (!하나 && !채널들.length) 판.appendChild(el("div", "os-empty", 보는꼴 === "롱폼" ? "아직 롱폼 채널이 없어요" : "아직 숏츠 채널이 없어요"));
     if (!하나) {
       var 줄 = el("div", "os-jump");
       채널들.forEach(function (ch, i) {
@@ -322,6 +325,7 @@
 
   window.HW숏츠 = {
     열쇠: 열쇠,
+    꼴: function (m) { 보는꼴 = m === "롱폼" ? "롱폼" : "숏츠"; 다시(); },
     열기: function (k, 판칸, 머리) {
       판 = 판칸;
       판.innerHTML = '<div class="os-empty">불러오는 중…</div>';

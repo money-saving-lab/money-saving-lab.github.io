@@ -16,11 +16,14 @@
   //   그 뒤 채널 링크를 열어도 늘 네 채널 전부 (열쇠 값은 이 파일에 안 박음 · 그 폰 기억에만)
   function 열쇠() {
     var m = location.search.match(/[?&]k=([a-f0-9]{8,64})/);
+    // 12/3 R2 받기열쇠 = 폰 링크 #r=<64자> (서버로 안 감) → 그 k 이름으로 이 폰에만 기억 · 파일·저장소엔 없음
+    var r = location.hash.match(/[#&]r=([a-f0-9]{64})/);
+    if (m && r) 기억("hw_r2_" + m[1], r[1]);
     // 11/22 아이폰 = 홈 화면 앱이 사파리와 기억을 따로 씀 → 주소에 열쇠를 남기고 manifest 를 떼어 「홈 화면에 추가」 가 지금 주소(열쇠 든)로 깔리게
     if (m && 아이폰 && 기억("hw_os_main") == null) {
       var 링 = document.querySelector('link[rel="manifest"]'); if (링) 링.remove();
       var 메 = document.createElement("meta"); 메.name = "apple-mobile-web-app-capable"; 메.content = "yes"; document.head.appendChild(메);
-      try { history.replaceState(null, "", "./?app=hwwork2&k=" + m[1]); } catch (e) {}
+      try { history.replaceState(null, "", "./?app=hwwork2&k=" + m[1] + (r ? "#r=" + r[1] : "")); } catch (e) {}
     } else if (m) try { history.replaceState(null, "", "./?app=hwwork2"); } catch (e) {}
     var 메인 = 기억("hw_os_main");
     if (메인) return 메인;
@@ -226,6 +229,22 @@
     c.appendChild(상);
   }
 
+  // 12/3 R2 = 받기 칸 {c: 감싼 주소, 끝: "YYYY-MM-DD HH:MM"} → 이 폰의 받기열쇠로 풂 · 못 풀거나 끝났으면 드라이브 길
+  function 받기살았나(p) {
+    var b = p && p.받기; if (!b || !(b.c || (b.썸 && b.썸.length)) || !b.끝) return false;
+    var t = new Date(b.끝.replace(" ", "T") + ":00"); return !isNaN(t) && t.getTime() > Date.now();
+  }
+  function 받기풀기(c) {
+    var 키 = 기억("hw_r2_" + 열쇠());
+    if (!키 || !window.crypto || !crypto.subtle) return Promise.reject(new Error("열쇠 없음"));
+    var s = c.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+    var 판 = Uint8Array.from(atob(s), function (ch) { return ch.charCodeAt(0); });
+    var 키판 = new Uint8Array(키.match(/../g).map(function (h) { return parseInt(h, 16); }));
+    return crypto.subtle.importKey("raw", 키판, "AES-GCM", false, ["decrypt"]).then(function (k) {
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: 판.slice(0, 12) }, k, 판.slice(12));
+    }).then(function (x) { var u = new TextDecoder().decode(x); if (!/^https:\/\//.test(u)) throw new Error("주소 꼴 아님"); return u; });
+  }
+
   function 편카드(p, 채널) {
     var c = el("div", "os-card");
     var 위 = el("div", "os-meta");
@@ -245,9 +264,28 @@
     c.appendChild(위);
     c.appendChild(el("div", "os-title", 제목들(p)[0]));
     var 썸 = p.썸네일들 || [];
-    var 받 = el("a", "os-big", 썸.length ? "📂 드라이브에서 영상 · 썸네일 " + 썸.length + "장 받기" : "📂 드라이브에서 영상 받기");
-    받.href = 채널.폴더링크 || "#"; 받.target = "_blank"; 받.rel = "noopener";
-    c.appendChild(받);
+    var 드영 = p.드라이브영상 !== false;                    // 12/3 R2 만 온 편 = 드라이브엔 글·썸네일만
+    var R2썸 = 0;
+    if (받기살았나(p) && 기억("hw_r2_" + 열쇠())) {         // 12/3 R2 = 로그인 없이 바로 받기(주소는 감싸 와서 이 폰에서만 풂)
+      function 받기단추(c글, 글, 큰) {
+        var 바 = el("a", 큰 ? "os-big" : "os-copy", 글 + " (준비 중…)");
+        바.href = "#"; 바.rel = "noopener noreferrer"; 바.target = "_blank"; 바.setAttribute("referrerpolicy", "no-referrer");
+        if (!큰) 바.style.cssText = "display:block;text-align:center;text-decoration:none";
+        바.onclick = function (ev) { if (바.getAttribute("href") === "#") ev.preventDefault(); };
+        c.appendChild(바);
+        받기풀기(c글).then(function (u) { 바.href = u; 바.textContent = 글; })
+          .catch(function () { 바.textContent = 글 + " · 안 됨(아래 드라이브로)"; 바.style.opacity = ".55"; });
+      }
+      if (p.받기.c) 받기단추(p.받기.c, "⬇ 영상 바로 받기", true);
+      (p.받기.썸 || []).forEach(function (s, i) { 받기단추(s, "🖼 썸네일 " + (i + 1) + " 바로 받기", false); R2썸++; });   // 12/3 영상공방 롱폼 썸네일
+      c.appendChild(el("div", "os-sub", "바로 받기 되는 때: " + p.받기.끝.slice(5).replace("-", "/") + " 까지 · 그 뒤는 드라이브"));
+    }
+    if (드영 || (썸.length && !R2썸) || !받기살았나(p) || !기억("hw_r2_" + 열쇠())) {
+      var 받 = el("a", "os-big", 드영 ? (썸.length ? "📂 드라이브에서 영상 · 썸네일 " + 썸.length + "장 받기" : "📂 드라이브에서 영상 받기") : (썸.length ? "📂 드라이브에서 썸네일 " + 썸.length + "장 받기" : "📂 드라이브 폴더 열기"));
+      받.href = 채널.폴더링크 || "#"; 받.target = "_blank"; 받.rel = "noopener";
+      if (받기살았나(p) && 기억("hw_r2_" + 열쇠())) 받.style.cssText = "background:#24242c;color:#F2BE48;border:1px solid #F2BE48";
+      c.appendChild(받);
+    }
     c.appendChild(el("div", "os-sub", "파일 이름: " + (p.파일 || "") + (아이폰 ? " · 다운로드 → 파일 앱 → 공유 → 비디오 저장" : " · 다운로드 → 갤러리")));
     if (썸.length) c.appendChild(el("div", "os-sub", "🖼 썸네일: " + 썸.join(" · ") + " — 같은 폴더에서 받아 유튜브 앱 「썸네일 수정」 에 넣으세요"));   // 12/3 영상공방 롱폼
     var 지금 = (곳s.indexOf(고른곳[p.id]) >= 0 && 고른곳[p.id]) || 곳s.filter(function (g) { return !올렸나(p.id, g); })[0] || 곳s[0];

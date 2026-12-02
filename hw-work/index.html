@@ -176,17 +176,95 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     function 칸(이름, u) {
       if (!칸들[이름]) {
         var f = 이름 === "머니랩" ? document.getElementById("work") : document.createElement("iframe");
-        if (이름 !== "머니랩") { f.id = "work_os"; f.title = "HW 해외쇼츠"; f.setAttribute("allow", "clipboard-write; clipboard-read; web-share"); f.style.cssText = document.getElementById("work").style.cssText; f.className = ""; document.body.appendChild(f); f.setAttribute("style", "position:fixed;inset:0;width:100%;height:calc(100% - 56px - env(safe-area-inset-bottom,0px));border:0;background:#000"); }
-        else f.style.height = "calc(100% - 56px - env(safe-area-inset-bottom,0px))";
+        if (이름 !== "머니랩") { f.id = "work_os"; f.title = "HW 해외쇼츠"; f.setAttribute("allow", "clipboard-write; clipboard-read; web-share"); f.style.cssText = document.getElementById("work").style.cssText; f.className = ""; document.body.appendChild(f); f.setAttribute("style", "position:fixed;inset:0;width:100%;height:calc(100% - 60px - env(safe-area-inset-bottom,0px));border:0;background:#000"); }
+        else f.style.height = "calc(100% - 60px - env(safe-area-inset-bottom,0px))";
         f.onload = function () { f.classList.add("on"); f.style.opacity = "1"; };
         f.src = u; 칸들[이름] = f;
       }
       return 칸들[이름];
     }
+    // 12/3 사장님 「메뉴 다섯 = 해외쇼츠 · 채널숏츠 · HW롱폼(스캐너 + 영상공방 리모컨) · 채널롱폼 · 머니랩」 → 🆕 HW롱폼 = 위 작은 줄 둘: 🎬 만들기(영상공방 리모컨) · 🔭 스캐너(한판 지식 스캐너)
+    //   ★리모컨 주소(끝 글자 = 영상공방 열쇠)는 이 파일·저장소에 박지 않는다 → 사장님 폰에서 한 번 붙여 넣으면 그 폰 기억(localStorage)에만★
+    var URL_JS = "";   // 지식 스캐너 주소(한판 방이 만들면 · 사장님 계정만 열리는 구글 주소면 그대로 넣어도 됨)
+    var 리모컨칸 = "hw_ys_remote", 지식줄 = null, 지식판 = {}, 지식지금 = "만들기";
+    try { 지식지금 = sessionStorage.getItem("hw_jk_tab") === "스캐너" ? "스캐너" : "만들기"; } catch (e) {}
+    function 리모컨() { try { return localStorage.getItem(리모컨칸) || ""; } catch (e) { return ""; } }
+    function 지식틀(이름) {
+      if (지식판[이름]) return 지식판[이름];
+      var d = document.createElement("div");
+      d.setAttribute("style", "position:fixed;left:0;right:0;top:calc(54px + env(safe-area-inset-top,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));overflow:auto;background:#000");
+      document.body.appendChild(d); 지식판[이름] = d; return d;
+    }
+    function 안내판(d, 제목, 말, 단추들) {
+      d.innerHTML = "";
+      var c = document.createElement("div"); c.className = "os-card"; c.style.margin = "14px";
+      var t = document.createElement("div"); t.className = "os-title"; t.textContent = 제목; c.appendChild(t);
+      if (말) { var s = document.createElement("div"); s.className = "os-sub"; s.textContent = 말; c.appendChild(s); }
+      (단추들 || []).forEach(function (x) { c.appendChild(x); });
+      d.appendChild(c);
+    }
+    function 큰단추(글, 할일) { var b = document.createElement("button"); b.type = "button"; b.className = "os-big"; b.style.cssText = "border:0;width:100%;margin-top:10px;cursor:pointer"; b.textContent = 글; b.onclick = 할일; return b; }
+    function 만들기판() {
+      var d = 지식틀("만들기"), u = 리모컨();
+      if (!u) {
+        var 칸 = document.createElement("input");
+        칸.type = "url"; 칸.autocomplete = "off"; 칸.placeholder = "https://….workers.dev/r/…";
+        칸.setAttribute("style", "width:100%;margin-top:10px;padding:12px;border-radius:11px;border:1px solid #3a3a42;background:#0c0c0e;color:#fff;font:inherit;font-size:15px");
+        var 말 = document.createElement("div"); 말.className = "os-msg";
+        안내판(d, "🎬 영상공방 리모컨 주소를 한 번만 붙여 넣어 주세요", "이 폰 안에만 저장돼요(인터넷에 안 올라감) · 다른 사람에게 보내지 마세요", [칸, 큰단추("넣기", function () {
+          var v = String(칸.value || "").trim();
+          if (!/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev\/r\/[A-Za-z0-9_-]{16,}$/.test(v)) { 말.textContent = "주소가 맞지 않아요 — 받은 리모컨 주소 전체를 붙여 넣어 주세요"; return; }
+          try { localStorage.setItem(리모컨칸, v); } catch (e) { 말.textContent = "이 폰에 저장이 안 돼요(개인 정보 보호 모드?)"; return; }
+          칸.value = ""; 만들기판();
+        }), 말]);
+        return;
+      }
+      if (d.dataset.on === "1") return;
+      d.innerHTML = ""; d.dataset.on = "1";
+      var 위 = document.createElement("div"); 위.setAttribute("style", "display:flex;gap:6px;padding:6px 8px;background:#05060d");
+      var 새 = document.createElement("button"); 새.type = "button"; 새.className = "os-btn"; 새.textContent = "↗ 새 창으로 열기"; 새.style.flex = "1";
+      새.onclick = function () { window.open(리모컨(), "_blank", "noopener"); };
+      var 바 = document.createElement("button"); 바.type = "button"; 바.className = "os-btn"; 바.textContent = "주소 바꾸기";
+      바.onclick = function () { if (confirm("이 폰에 저장한 리모컨 주소를 지울까요?")) { try { localStorage.removeItem(리모컨칸); } catch (e) {} d.dataset.on = ""; 만들기판(); } };
+      위.appendChild(새); 위.appendChild(바); d.appendChild(위);
+      var f = document.createElement("iframe");
+      f.title = "영상공방"; f.setAttribute("allow", "clipboard-write; clipboard-read; web-share"); f.setAttribute("referrerpolicy", "no-referrer");
+      f.setAttribute("style", "width:100%;height:calc(100% - 46px);border:0;background:#000");
+      f.src = u; d.appendChild(f);
+    }
+    function 스캐너판() {
+      var d = 지식틀("스캐너");
+      if (!URL_JS) { 안내판(d, "🔭 지식 채널 스캐너 준비 중", "한판 방이 레퍼런스 지식 채널 22곳 + 비슷한 신흥 강자(한국·해외)를 모으는 스캐너를 만들고 있어요 · 다 되면 여기에 바로 떠요"); return; }
+      if (d.dataset.on === "1") return;
+      d.innerHTML = ""; d.dataset.on = "1";
+      var f = document.createElement("iframe"); f.title = "지식 스캐너"; f.setAttribute("allow", "clipboard-write; clipboard-read; web-share");
+      f.setAttribute("style", "width:100%;height:100%;border:0;background:#000"); f.src = URL_JS; d.appendChild(f);
+    }
+    function 지식줄만들기() {
+      if (지식줄) return 지식줄;
+      지식줄 = document.createElement("div");
+      지식줄.setAttribute("style", "position:fixed;left:0;right:0;top:0;z-index:9;display:flex;gap:6px;padding:calc(7px + env(safe-area-inset-top,0px)) 8px 7px;background:rgba(8,10,24,.97);border-bottom:1px solid rgba(242,190,72,.4)");
+      [["만들기", "🎬 만들기"], ["스캐너", "🔭 스캐너"]].forEach(function (x) {
+        var b = document.createElement("button"); b.type = "button"; b.dataset.n = x[0]; b.textContent = x[1];
+        b.setAttribute("style", "flex:1;min-height:38px;border-radius:10px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer");
+        b.onclick = function () { 지식지금 = x[0]; try { sessionStorage.setItem("hw_jk_tab", x[0]); } catch (e) {} 보기("HW롱폼"); };
+        지식줄.appendChild(b);
+      });
+      document.body.appendChild(지식줄); return 지식줄;
+    }
     var 지금꼴 = "숏츠";
     function 꼴머리() { return 지금꼴 === "롱폼" ? "🎞 채널 롱폼" : "🎬 채널 숏츠"; }
     function 보기(이름) {
-      os.hidden = 이름 !== "숏츠" && 이름 !== "롱폼";
+      var 지식 = 이름 === "HW롱폼";                    // 12/3 정정 = 메뉴 다섯 · 🆕 HW롱폼(만들기·스캐너) 과 🎞 채널롱폼(올리기 카드)은 따로
+      if (지식) 지식줄만들기();
+      if (지식줄) {
+        지식줄.hidden = !지식;
+        Array.prototype.forEach.call(지식줄.children, function (b) { var 켬 = b.dataset.n === 지식지금; b.style.background = 켬 ? "var(--gold)" : "none"; b.style.color = 켬 ? "#1a1204" : "var(--gold2)"; });
+      }
+      ["만들기", "스캐너"].forEach(function (n) { if (지식판[n]) 지식판[n].hidden = !(지식 && 지식지금 === n); });
+      if (지식 && 지식지금 === "만들기") { 만들기판(); 지식틀("만들기").hidden = false; }
+      if (지식 && 지식지금 === "스캐너") { 스캐너판(); 지식틀("스캐너").hidden = false; }
+      os.hidden = !(이름 === "숏츠" || 이름 === "롱폼");
       if (!os.hidden && HW숏츠.열쇠()) {                // 12/3 사장님 「채널숏츠 옆에 채널롱폼」 = 같은 목록을 꼴로 나눠 보임
         지금꼴 = 이름; HW숏츠.꼴(이름);
         document.getElementById("osh").textContent = 꼴머리();
@@ -202,9 +280,11 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       if (줄) return;
       줄 = document.createElement("nav");
       줄.setAttribute("style", "position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));background:rgba(8,10,24,.97);border-top:1px solid rgba(242,190,72,.4)");
-      [["해외쇼츠", "🌏 해외쇼츠"], ["숏츠", "🎬 채널숏츠"], ["롱폼", "🎞 채널롱폼"], ["머니랩", "🛠 머니랩"]].forEach(function (x) {
-        var b = document.createElement("button"); b.type = "button"; b.dataset.n = x[0]; b.textContent = x[1];
-        b.setAttribute("style", "flex:1;min-width:0;min-height:42px;padding:0 2px;border-radius:11px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;cursor:pointer");
+      [["해외쇼츠", "🌏", "해외쇼츠"], ["숏츠", "🎬", "채널숏츠"], ["HW롱폼", "🆕", "HW롱폼"], ["롱폼", "🎞", "채널롱폼"], ["머니랩", "🛠", "머니랩"]].forEach(function (x) {   // 12/3 사장님 메뉴 다섯
+        var b = document.createElement("button"); b.type = "button"; b.dataset.n = x[0];
+        var 그 = document.createElement("span"); 그.textContent = x[1]; 그.style.cssText = "display:block;font-size:16px;line-height:1.1";
+        b.appendChild(그); b.appendChild(document.createTextNode(x[2]));
+        b.setAttribute("style", "flex:1;min-width:0;min-height:46px;padding:3px 1px;border-radius:11px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.4px;white-space:nowrap;line-height:1.2;cursor:pointer");
         b.onclick = function () { 보기(x[0]); };
         줄.appendChild(b);
       });

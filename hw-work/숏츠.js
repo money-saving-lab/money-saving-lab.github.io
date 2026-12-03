@@ -326,6 +326,52 @@
     return c;
   }
 
+  // 12/3 영상공방 새 채널 「채널 세팅 꾸러미」 = 채널폰.py 가 목록 「세팅」 칸(이름·핸들·소개·키워드·순서 + 감싼 R2 받기)
+  //   채널 폰 = 맨 위에 펼쳐서 · 메인폰 = 접어서 · 「세팅 끝났어요」 누르면 이 폰에선 접힘(hw_set_done_<코드>)
+  function 세팅카드(t, ch, 하나만) {
+    var 끝키 = "hw_set_done_" + (ch.코드 || ""), 끝남 = 기억(끝키) === "1";
+    var d = el("details", "os-card"); d.open = 하나만 && !끝남;
+    var 머 = el("summary", "os-title", (끝남 ? "✅ " : "🛠 ") + "채널 세팅 꾸러미 · " + (t.이름 || ch.채널 || ""));
+    머.style.cssText = "cursor:pointer;list-style:none"; d.appendChild(머);
+    d.appendChild(el("div", "os-sub", [t.나라, t.언어, t.카테고리].filter(Boolean).join(" · ")));
+    var 산 = t.받기 && t.받기.끝 && new Date(t.받기.끝.replace(" ", "T") + ":00").getTime() > Date.now() && 기억("hw_r2_" + 열쇠());
+    function 받기(c글, 글, 큰) {
+      var a = el("a", 큰 ? "os-big" : "os-copy", 글 + " (준비 중…)");
+      a.href = "#"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("referrerpolicy", "no-referrer");
+      if (!큰) a.style.cssText = "display:block;text-align:center;text-decoration:none";
+      a.onclick = function (ev) { if (a.getAttribute("href") === "#") ev.preventDefault(); };
+      d.appendChild(a);
+      받기풀기(c글).then(function (u) { a.href = u; a.textContent = 글; }).catch(function () { a.textContent = 글 + " · 안 됨(드라이브 폴더로)"; a.style.opacity = ".55"; });
+    }
+    if (산) {
+      var 그 = t.받기.그림 || {};
+      if (그.로고) 받기(그.로고, "🖼 프로필 사진(로고) 받기", true);
+      if (그.배너) 받기(그.배너, "🖼 배너 그림 받기", false);
+      if (t.받기.c) 받기(t.받기.c, "📦 꾸러미 통째(zip) 받기", false);
+      d.appendChild(el("div", "os-sub", "바로 받기 되는 때: " + t.받기.끝.slice(5).replace("-", "/") + " 까지(지나도 PC 가 저절로 새로 걸어요)" + (아이폰 ? " · 그림은 길게 눌러 「사진에 저장」" : "")));
+    } else if (ch.폴더링크) {
+      var f = el("a", "os-big", "📂 드라이브 폴더에서 받기(" + 세팅폴더 + ")"); f.href = ch.폴더링크; f.target = "_blank"; f.rel = "noopener"; d.appendChild(f);
+    } else d.appendChild(el("div", "os-sub", "이 폰은 아직 받기열쇠가 없어요 · 이 채널 새 링크(끝 #r=)를 한 번 열면 받기 단추가 떠요"));
+    var 칸들 = [["채널 이름", t.이름]];
+    (t.핸들들 || []).forEach(function (h, i) { 칸들.push(["핸들 " + (i + 1) + "순위", h]); });
+    칸들.push(["소개 글(설명)", t.소개], ["키워드", t.키워드], ["배너 한 줄", t.배너글]);
+    칸들.forEach(function (x) {
+      if (!x[1]) return;
+      var b = el("button", "os-copy"); b.type = "button";
+      b.appendChild(el("b", null, "복사")); b.appendChild(document.createTextNode(x[0]));
+      var 보 = el("div", "os-txt", x[1]), m = el("div", "os-msg");
+      b.onclick = function () { 복사(x[1], m, b); };
+      d.appendChild(b); d.appendChild(보); d.appendChild(m);
+    });
+    if (t.순서) { var 순 = el("div", "os-txt", t.순서); 순.style.whiteSpace = "pre-line"; d.appendChild(el("div", "os-sub", "📋 폰으로 세팅하는 순서")); d.appendChild(순); }
+    var 끝 = el("button", "os-done" + (끝남 ? "" : " report"), 끝남 ? "↩ 「세팅 끝」 지우기" : "✅ 이 채널 세팅 끝났어요");
+    끝.type = "button";
+    끝.onclick = function () { 기억(끝키, 끝남 ? "0" : "1"); 다시(); };
+    d.appendChild(끝);
+    return d;
+  }
+  var 세팅폴더 = "0_채널세팅";
+
   function 채널칸(ch, 하나만) {
     var s = el("section", "os-ch");
     var h = el("div", "os-chhead");
@@ -337,6 +383,7 @@
     h.appendChild(왼);
     if (ch.폴더링크) { var f = el("a", "os-folder", "📂 폴더"); f.href = ch.폴더링크; f.target = "_blank"; f.rel = "noopener"; h.appendChild(f); }
     s.appendChild(h);
+    if (ch.세팅) s.appendChild(세팅카드(ch.세팅, ch, 하나만));
     if (!편들.length) s.appendChild(el("div", "os-empty", "지금 올릴 영상이 없어요"));
     편들.forEach(function (p) { s.appendChild(편카드(p, ch)); });
     return s;

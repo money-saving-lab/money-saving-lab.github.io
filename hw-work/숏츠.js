@@ -415,6 +415,7 @@
   function 숫(n) { n = +n || 0; if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, "") + "억"; if (n >= 1e4) return (n / 1e4).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "만"; return n.toLocaleString(); }
   function 길이(s) { s = +s || 0; var m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60) + "분" : m + "분"; }
   var 말이름 = { ko: "🇰🇷 한국어", en: "🇺🇸 영어", ja: "🇯🇵 일본어" };
+  var 크레딧글 = { "저렴": "💰 크레딧 저렴", "보통": "💳 크레딧 보통", "비쌈": "💸 크레딧 비쌈" };   // 12/5 한판 스캐너 「크레딧」 칸
   function 칩(글, 켬, 할일) { var a = el("button", "os-chip" + (켬 ? " on" : ""), 글); a.type = "button"; a.onclick = 할일; return a; }
   function 딱(글, 꼴) { return el("span", "sc-b" + (꼴 ? " " + 꼴 : ""), 글); }
   function 고리(글, 주소) { var a = el("a", "os-btn", 글); a.href = 주소 || "#"; a.target = "_blank"; a.rel = "noopener"; return a; }
@@ -424,9 +425,12 @@
     var 그 = el("img"); 그.loading = "lazy"; 그.alt = ""; 그.src = String(r.썸네일 || "").replace("maxresdefault", "mqdefault"); 줄.appendChild(그);
     var 글 = el("div"); 글.style.minWidth = "0";
     글.appendChild(el("div", "sc-t", r.제목 || ""));
-    글.appendChild(el("div", "os-sub", [r.채널 + (r.구독 ? " · 구독 " + 숫(r.구독) : ""), "조회 " + 숫(r.조회), 길이(r.길이초), (r.올린지일 != null ? r.올린지일 + "일 전" : r.올린때 || "")].filter(Boolean).join(" · ")));
+    if (r.제목_한국어 && r.말 && r.말 !== "ko") 글.appendChild(el("div", "os-sub", "🇰🇷 " + r.제목_한국어));   // 12/5 외국 영상 = 한국어 번역 제목
+    글.appendChild(el("div", "os-sub", [(r.채널 || "") + (r.채널_한국어 && r.말 !== "ko" ? "(" + r.채널_한국어 + ")" : "") + (r.구독 ? " · 구독 " + 숫(r.구독) : ""), "조회 " + 숫(r.조회), 길이(r.길이초), (r.올린지일 != null ? r.올린지일 + "일 전" : r.올린때 || "")].filter(Boolean).join(" · ")));
+    if (r.스타일) 글.appendChild(el("div", "os-sub", "🎨 " + r.스타일));
     줄.appendChild(글); c.appendChild(줄);
     var 배 = el("div");
+    if (r.크레딧) 배.appendChild(딱(크레딧글[r.크레딧] || ("💰 " + r.크레딧), r.크레딧 === "저렴" ? "n" : (r.크레딧 === "비쌈" ? "r" : "")));   // 12/5 kie 크레딧(저렴·보통·비쌈)
     if (r.배수) 배.appendChild(딱("🔥 평소의 " + r.배수 + "배", r.급 >= 3 ? "r" : "y"));
     if (r.씨앗) 배.appendChild(딱("⭐ 레퍼런스", "y"));
     if (r.신흥) 배.appendChild(딱("🌱 신흥", "n"));
@@ -443,10 +447,12 @@
     var 줄 = el("div", "sc-row");
     if (h.썸네일) { var 그 = el("img", "sc-ch"); 그.loading = "lazy"; 그.alt = ""; 그.src = h.썸네일; 줄.appendChild(그); }
     var 글 = el("div"); 글.style.minWidth = "0";
-    글.appendChild(el("div", "sc-t", "📺 " + (h.채널 || h.id)));
+    글.appendChild(el("div", "sc-t", "📺 " + (h.채널 || h.id) + (h.채널_한국어 && h.말 && h.말 !== "ko" ? " (" + h.채널_한국어 + ")" : "")));
+    if (h.스타일) 글.appendChild(el("div", "os-sub", "🎨 " + h.스타일));
     글.appendChild(el("div", "os-sub", ["구독 " + 숫(h.구독), "영상 " + 숫(h.영상수), "떡상 " + (h.떡상수 || 0) + "편", "평소 " + 숫(h.가운데조회) + "회", h.만든날 ? h.만든날.slice(0, 4) + "년 개설" : ""].filter(Boolean).join(" · ")));
     줄.appendChild(글); c.appendChild(줄);
     var 배 = el("div");
+    if (h.크레딧) 배.appendChild(딱(크레딧글[h.크레딧] || ("💰 " + h.크레딧), h.크레딧 === "저렴" ? "n" : (h.크레딧 === "비쌈" ? "r" : "")));
     if (h.씨앗) 배.appendChild(딱("⭐ 레퍼런스", "y"));
     if (h.신흥) 배.appendChild(딱("🌱 신흥", "n"));
     if (h.말 && h.말 !== "ko") 배.appendChild(딱(말이름[h.말] || h.말));
@@ -476,7 +482,8 @@
     }
     var 줄들 = d.줄 || [], 채널들 = d.채널들 || [];
     판.appendChild(el("div", "os-sub", "🔭 " + 지금.갈래 + " · " + (d.설명 || "") + " · " + (d.때 || "") + " 기준 · 떡상 " + (d.줄수 || 줄들.length) + "편 · 채널 " + (d.채널수 || 채널들.length) + "곳(레퍼런스 " + (d.씨앗수 || 0) + ")"));
-    var 거 = [["", "전체", 줄들.length], ["씨앗", "⭐ 레퍼런스", 줄들.filter(function (r) { return r.씨앗; }).length], ["신흥", "🌱 신흥", 줄들.filter(function (r) { return r.신흥; }).length], ["급3", "🔥 10배↑", 줄들.filter(function (r) { return r.급 >= 3; }).length], ["채널", "📺 채널 창고", 채널들.length]];
+    var 거 = [["", "전체", 줄들.length], ["씨앗", "⭐ 레퍼런스", 줄들.filter(function (r) { return r.씨앗; }).length], ["신흥", "🌱 신흥", 줄들.filter(function (r) { return r.신흥; }).length], ["급3", "🔥 10배↑", 줄들.filter(function (r) { return r.급 >= 3; }).length], ["저렴", "💰 크레딧 저렴", 줄들.filter(function (r) { return r.크레딧 === "저렴"; }).length], ["채널", "📺 채널 창고", 채널들.length]];
+    if (!거[4][2]) 거.splice(4, 1);                          // 12/5 크레딧 칸이 없는 갈래는 칩 숨김
     var f줄 = el("div", "os-jump");
     거.forEach(function (x) { f줄.appendChild(칩(x[1] + " " + x[2], 스캔.거름 === x[0], function () { 스캔.거름 = x[0]; 스캔그리기(); })); });
     판.appendChild(f줄);
@@ -493,7 +500,7 @@
       창.slice(0, 200).forEach(function (h) { 판.appendChild(채널카드(h)); });
       return;
     }
-    var s = 줄들.filter(function (r) { return 말맞음(r) && (!스캔.거름 || (스캔.거름 === "급3" ? r.급 >= 3 : r[스캔.거름])); });
+    var s = 줄들.filter(function (r) { return 말맞음(r) && (!스캔.거름 || (스캔.거름 === "급3" ? r.급 >= 3 : 스캔.거름 === "저렴" ? r.크레딧 === "저렴" : r[스캔.거름])); });
     if (!s.length) 판.appendChild(el("div", "os-empty", "이 조건엔 영상이 없어요"));
     s.slice(0, 150).forEach(function (r) { 판.appendChild(영상카드(r)); });
     if (s.length > 150) 판.appendChild(el("div", "os-empty", "위 150편까지 보여요(전체 " + s.length + "편)"));

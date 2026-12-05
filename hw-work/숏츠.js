@@ -469,7 +469,8 @@
     var 지금 = 갈들.filter(function (g) { return g.갈래 === 스캔.갈래; })[0] || 갈들[0];
     if (갈들.length > 1) {                                   // 갈래(지식 · 운동 …)가 늘면 고르는 줄
       var g줄 = el("div", "os-jump");
-      갈들.forEach(function (g) { g줄.appendChild(칩(g.갈래, g === 지금, function () { 스캔.갈래 = g.갈래; try { sessionStorage.setItem("hw_scan_kind", g.갈래); } catch (e) {} 스캔그리기(); })); });
+      var 갈이름 = { "크레딧하": "💰 크레딧 하(저렴)", "크레딧중": "💳 크레딧 중(보통)", "크레딧상": "💸 크레딧 상(비쌈)" };   // 12/5 한판 크레딧 상·중·하
+      갈들.forEach(function (g) { g줄.appendChild(칩(갈이름[g.갈래] || g.갈래, g === 지금, function () { 스캔.갈래 = g.갈래; try { sessionStorage.setItem("hw_scan_kind", g.갈래); } catch (e) {} 스캔그리기(); })); });
       판.appendChild(g줄);
     }
     var d = 스캔.자료[지금.파일];

@@ -281,7 +281,15 @@
         if (!큰) 바.style.cssText = "display:block;text-align:center;text-decoration:none";
         바.onclick = function (ev) { if (바.getAttribute("href") === "#") ev.preventDefault(); };
         c.appendChild(바);
-        받기풀기(c글).then(function (u) { 바.href = u; 바.textContent = 글; })
+        받기풀기(c글).then(function (u) {
+          바.href = u; 바.textContent = 글;
+          if (큰) {   // 12/6 사장님 「구형 폰(LG V40)이 받다가 멈춤」 = 앱 안 새 창 대신 크롬에서 직접 받는 길(주소 복사 → 크롬 주소창에 붙여넣기)
+            var 복 = el("button", "os-copy", "🔗 받다가 멈추면: 받기 주소 복사 → 크롬 주소창에 붙여넣기"), 복말 = el("div", "os-msg");
+            복.type = "button"; 복.style.fontSize = "13px";
+            복.onclick = function () { 복사(u, 복말, 복); };
+            바.parentNode.insertBefore(복말, 바.nextSibling); 바.parentNode.insertBefore(복, 바.nextSibling);
+          }
+        })
           .catch(function () { 바.textContent = 글 + " · 안 됨(아래 드라이브로)"; 바.style.opacity = ".55"; });
       }
       if (p.받기.c) 받기단추(p.받기.c, "⬇ 영상 바로 받기", true);

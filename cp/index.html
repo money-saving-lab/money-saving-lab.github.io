@@ -133,7 +133,15 @@ small{color:var(--sub)}
       b.onclick = function () { 복사(글, m); };
       c.appendChild(b); c.appendChild(보기); c.appendChild(m);
     }
-    (편.제목후보 && 편.제목후보.length ? 편.제목후보 : [편.제목]).forEach(function (t, i, a) { 줄(a.length > 1 ? "제목 " + (i + 1) : "제목", t); });
+    (편.꼴 !== "롱폼" && 편.제목후보 && 편.제목후보.length ? 편.제목후보 : [편.제목]).forEach(function (t, i, a) { 줄(a.length > 1 ? "제목 " + (i + 1) : "제목", t); });
+    (function () {   // 12/6 사장님 「외국어 버전은 한글 번역도 밑에 · 복사는 안 되게」 = 보기 전용(글 선택·길게 눌러 복사·복사 단추 없음)
+      var 줄들 = [편.제목_한글, 편.요약_한글].filter(Boolean); if (!줄들.length) return;
+      var k = document.createElement("div");
+      k.setAttribute("style", "margin:-2px 0 10px;padding:8px 10px;border-radius:10px;background:rgba(242,190,72,.08);border:1px dashed rgba(242,190,72,.35);font-size:13.5px;line-height:1.5;color:#e9dcb8;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none");
+      k.textContent = "🇰🇷 " + 줄들.join(String.fromCharCode(10)); k.style.whiteSpace = "pre-wrap";
+      ["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach(function (n) { k.addEventListener(n, function (ev) { ev.preventDefault(); }); });
+      c.appendChild(k);
+    })();
     줄("설명", 편.설명);
     줄("해시태그", (편.해시태그 || []).join(" "));
     줄("고정 댓글", 편.고정댓글);

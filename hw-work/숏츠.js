@@ -76,7 +76,7 @@
       var s = 줄.trim(); return !(s && (/^(#\S+\s*)+$/.test(s) || /^(원본|元動画|出典|출처)\s*[:：]/.test(s)));   // 해시태그만 있는 줄(끝에 한 번만) · 원본 출처 줄(11/22 사장님 「해짜들 안 씀 → 우리도 안 씀」) 뺌
     }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
-  function 제목들(p) { var a = (p.제목후보 && p.제목후보.length ? p.제목후보 : [p.제목]).filter(Boolean); return a.length ? a : [""]; }
+  function 제목들(p) { var a = (p.꼴 !== "롱폼" && p.제목후보 && p.제목후보.length ? p.제목후보 : [p.제목]).filter(Boolean); /* 12/6 롱폼 = 제목 하나만 */ return a.length ? a : [""]; }
   function 글들(p, 곳) {
     var t = 태그들(p), 해 = t.join(" "), 본 = 본문(p), 제 = 제목들(p);
     var 붙 = function (a) { return a.filter(Boolean).join("\n\n"); };
@@ -263,6 +263,14 @@
     if (때들.length) 위.appendChild(el("span", "os-pill", 때들.join(" · ")));
     c.appendChild(위);
     c.appendChild(el("div", "os-title", 제목들(p)[0]));
+    (function () {   // 12/6 사장님 「외국어 버전은 한글 번역도 밑에 · 복사는 안 되게」 = 보기 전용(글 선택·길게 눌러 복사·복사 단추 없음)
+      var 줄들 = [p.제목_한글, p.요약_한글].filter(Boolean); if (!줄들.length) return;
+      var k = document.createElement("div");
+      k.setAttribute("style", "margin:-2px 0 10px;padding:8px 10px;border-radius:10px;background:rgba(242,190,72,.08);border:1px dashed rgba(242,190,72,.35);font-size:13.5px;line-height:1.5;color:#e9dcb8;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none");
+      k.textContent = "🇰🇷 " + 줄들.join(String.fromCharCode(10)); k.style.whiteSpace = "pre-wrap";
+      ["copy", "cut", "contextmenu", "selectstart", "dragstart"].forEach(function (n) { k.addEventListener(n, function (ev) { ev.preventDefault(); }); });
+      c.appendChild(k);
+    })();
     var 썸 = p.썸네일들 || [];
     var 드영 = p.드라이브영상 !== false;                    // 12/3 R2 만 온 편 = 드라이브엔 글·썸네일만
     var R2썸 = 0;

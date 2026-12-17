@@ -290,13 +290,17 @@
             바.parentNode.insertBefore(복말, 바.nextSibling); 바.parentNode.insertBefore(복, 바.nextSibling);
           }
         })
-          .catch(function () { 바.textContent = 글 + " · 안 됨(아래 드라이브로)"; 바.style.opacity = ".55"; });
+          .catch(function () { 바.textContent = 글 + (드영 ? " · 안 됨(아래 드라이브로)" : " · 안 됨(이 채널 새 링크 #r= 를 다시 열어 주세요)"); 바.style.opacity = ".55"; });
       }
       if (p.받기.c) 받기단추(p.받기.c, "⬇ 영상 바로 받기", true);
       (p.받기.썸 || []).forEach(function (s, i) { 받기단추(s, "🖼 썸네일 " + (i + 1) + " 바로 받기", false); R2썸++; });   // 12/3 영상공방 롱폼 썸네일
-      c.appendChild(el("div", "os-sub", "바로 받기 되는 때: " + p.받기.끝.slice(5).replace("-", "/") + " 까지 · 그 뒤는 드라이브"));
+      c.appendChild(el("div", "os-sub", "바로 받기 되는 때: " + p.받기.끝.slice(5).replace("-", "/") + " 까지" + (드영 ? " · 그 뒤는 드라이브" : " · 지나도 PC 가 저절로 새로 걸어요")));
     }
-    if (드영 || (썸.length && !R2썸) || !받기살았나(p) || !기억("hw_r2_" + 열쇠())) {
+    // 12/17 사장님 「드라이브로 폴더 열기 · 그거 없애야 될 거 같아」(12/15 폰카드 = R2 로만 · 구글 드라이브 금지) → R2 로 온 편(드라이브영상 false)엔 드라이브 단추 ✗
+    if (!드영) {
+      if (!기억("hw_r2_" + 열쇠())) c.appendChild(el("div", "os-msg", "이 폰은 아직 받기열쇠가 없어요 · 이 채널 새 링크(끝 #r=)를 한 번 열면 「⬇ 영상 바로 받기」 단추가 떠요"));
+      else if (!받기살았나(p)) c.appendChild(el("div", "os-msg", "받기 주소를 새로 거는 중이에요 · 10분 뒤 다시 열어 주세요"));
+    } else if (드영 || (썸.length && !R2썸) || !받기살았나(p) || !기억("hw_r2_" + 열쇠())) {
       var 받 = el("a", "os-big", 드영 ? (썸.length ? "📂 드라이브에서 영상 · 썸네일 " + 썸.length + "장 받기" : "📂 드라이브에서 영상 받기") : (썸.length ? "📂 드라이브에서 썸네일 " + 썸.length + "장 받기" : "📂 드라이브 폴더 열기"));
       받.href = 채널.폴더링크 || "#"; 받.target = "_blank"; 받.rel = "noopener";
       if (받기살았나(p) && 기억("hw_r2_" + 열쇠())) 받.style.cssText = "background:#24242c;color:#F2BE48;border:1px solid #F2BE48";
@@ -365,8 +369,6 @@
       if (그.배너) 받기(그.배너, "🖼 배너 그림 받기", false);
       if (t.받기.c) 받기(t.받기.c, "📦 꾸러미 통째(zip) 받기", false);
       d.appendChild(el("div", "os-sub", "바로 받기 되는 때: " + t.받기.끝.slice(5).replace("-", "/") + " 까지(지나도 PC 가 저절로 새로 걸어요)" + (아이폰 ? " · 그림은 길게 눌러 「사진에 저장」" : "")));
-    } else if (ch.폴더링크) {
-      var f = el("a", "os-big", "📂 드라이브 폴더에서 받기(" + 세팅폴더 + ")"); f.href = ch.폴더링크; f.target = "_blank"; f.rel = "noopener"; d.appendChild(f);
     } else d.appendChild(el("div", "os-sub", "이 폰은 아직 받기열쇠가 없어요 · 이 채널 새 링크(끝 #r=)를 한 번 열면 받기 단추가 떠요"));
     var 칸들 = [["채널 이름", t.이름]];
     (t.핸들들 || []).forEach(function (h, i) { 칸들.push(["핸들 " + (i + 1) + "순위", h]); });
@@ -397,7 +399,7 @@
     var 곁 = el("div", "os-sub", [ch.결, ch.폰, "영상 " + 편들.length + "편", 편들.length ? "안 올린 곳 " + 안올 : ""].filter(Boolean).join(" · "));
     var 왼 = el("div"); 왼.appendChild(이름); 왼.appendChild(곁);
     h.appendChild(왼);
-    if (ch.폴더링크) { var f = el("a", "os-folder", "📂 폴더"); f.href = ch.폴더링크; f.target = "_blank"; f.rel = "noopener"; h.appendChild(f); }
+    // 12/17 사장님 「드라이브로 폴더 열기 없애」 = 채널 머리 「📂 폴더」(구글 드라이브) 단추 ✗ · 폰카드는 R2 로만
     s.appendChild(h);
     if (ch.세팅) s.appendChild(세팅카드(ch.세팅, ch, 하나만));
     if (!편들.length) s.appendChild(el("div", "os-empty", "지금 올릴 영상이 없어요"));

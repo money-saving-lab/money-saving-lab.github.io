@@ -19,6 +19,8 @@
     // 12/3 R2 받기열쇠 = 폰 링크 #r=<64자> (서버로 안 감) → 그 k 이름으로 이 폰에만 기억 · 파일·저장소엔 없음
     var r = location.hash.match(/[#&]r=([a-f0-9]{64})/);
     if (m && r) 기억("hw_r2_" + m[1], r[1]);
+    // 12/17 사장님 「바로가기를 예전과 같이 끝판K로」 = 채널 폰이 메인 링크를 열어 「메인」 으로 굳은 것 풀기 → 채널 링크 끝에 &solo 면 메인 기억을 지우고 그 채널 폰으로
+    if (m && /[#&]solo/.test(location.hash)) { try { localStorage.removeItem("hw_os_main"); } catch (e) {} 기억("hw_os_key", m[1]); }
     // 11/22 아이폰 = 홈 화면 앱이 사파리와 기억을 따로 씀 → 주소에 열쇠를 남기고 manifest 를 떼어 「홈 화면에 추가」 가 지금 주소(열쇠 든)로 깔리게
     if (m && 아이폰 && 기억("hw_os_main") == null) {
       var 링 = document.querySelector('link[rel="manifest"]'); if (링) 링.remove();

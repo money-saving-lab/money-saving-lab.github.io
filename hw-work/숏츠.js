@@ -127,10 +127,19 @@
   // 12/19 끝판K 「보고했는데 지우기가 안 돼」 = 신호가 PC 통로에 닿았는지 폰에 보여 줌(닿음 true · 못 닿음 false)
   function 신호(ch, 글) {
     if (!(ch && ch.알림)) return Promise.resolve(false);
+    return 다리(ch.알림, 글);
+  }
+  // 12/19 ntfy.sh 가 폰·브라우저에서 보낸 글을 403 「blocked」 로 막음(PC 에서 보내면 됨) → 「HW 숏츠메이커 받기」 앱스스크립트가 대신 넣어 줌
+  var 다리주소 = "https://script.google.com/macros/s/AKfycbwlflk1B_FEjBc__h3HReJ3fnFE1F4uQ-Pb0y0WViAwaMYK1PXTGJJd-sBOmjZ6Zc_EaA/exec";
+  function 다리(통로, 글, 덧) {
+    var 몸 = { act: "신호", t: 통로, m: 글 };
+    if (덧) for (var k in 덧) 몸[k] = 덧[k];
     try {
-      return fetch("https://ntfy.sh/" + ch.알림, { method: "POST", body: 글 }).then(function (r) { return !!r.ok; }, function () { return false; });
+      return fetch(다리주소, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(몸) })
+        .then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.됨); }, function () { return false; });
     } catch (e) { return Promise.resolve(false); }
   }
+  window.HW신호다리 = 다리;
   // 11/24 사장님 「채널폰 업로드 끝나면 폰 화면에서 삭제」 = 이 폰에서 바로 숨김 + ntfy 「del <id>」 → PC 채널폰.py 가 10분 안에 드라이브 영상·글 휴지통 + 목록에서 뺌
   function 지웠나(id) { return 기억("hw_os_del_" + id) === "1" || !!(편표[id] && 편표[id]._지움); }
   // 12/19 confirm 창은 앱(칸 두 겹) 안에서 안 뜨는 폰이 있어 「두 번 누르기」 로 · 신호가 닿은 뒤에만 숨김 · 못 닿으면 다시 누르게
@@ -157,8 +166,7 @@
   function 보고(p, 곳) {
     var ch = 채널표[p.id] || 자료 || {};
     var 제 = (제목들(p)[0] || "").slice(0, 80);
-    var 주 = "https://ntfy.sh/" + 보고통로 + "?title=" + encodeURIComponent("📤 " + (ch.채널 || ch.코드 || "채널") + " · " + 곳 + " 올림") + "&tags=outbox_tray";
-    try { fetch(주, { method: "POST", body: 제 + " (" + 지금때() + ")" }); } catch (e) {}
+    다리(보고통로, 제 + " (" + 지금때() + ")", { title: "📤 " + (ch.채널 || ch.코드 || "채널") + " · " + 곳 + " 올림", tags: "outbox_tray" });
   }
   function 지금때() { var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; }; return z(d.getMonth() + 1) + "/" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
   function 새신호(채널들, 끝) {                        // 메인폰 = PC 를 기다리지 않고 ntfy 에서 바로 읽음(12시간 안)

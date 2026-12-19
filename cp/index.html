@@ -153,7 +153,10 @@ small{color:var(--sub)}
   }
   function 받았다(편) {               // 「받았다」 신호 → PC 가 그 영상을 깃허브에서 지움(로그인 없음)
     if (!자료 || !자료.알림) return;
-    try { fetch("https://ntfy.sh/" + 자료.알림, { method: "POST", body: "saved " + 편.id }); } catch (e) {}
+    try {   // 12/19 ntfy 가 폰에서 보낸 글을 막음 → 앱스스크립트 다리로
+      fetch("https://script.google.com/macros/s/AKfycbwlflk1B_FEjBc__h3HReJ3fnFE1F4uQ-Pb0y0WViAwaMYK1PXTGJJd-sBOmjZ6Zc_EaA/exec",
+        { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ act: "신호", t: 자료.알림, m: "saved " + 편.id }) });
+    } catch (e) {}
   }
   var 지금편 = null;
   function 내려받기(f, 칸) {

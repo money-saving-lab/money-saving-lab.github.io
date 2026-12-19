@@ -334,8 +334,11 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       function 하나보내기(채널, 하는일) {
         var t = Math.floor(Date.now() / 1000), 글 = 채널 + "|" + 하는일 + "|" + t;
         return OM2서명(글).then(function (sig) {
-          return fetch(OM2_보냄, { method: "POST", body: JSON.stringify({ 채널: 채널, 하는일: 하는일, t: t, sig: sig }) });
-        }).then(function (r) { if (!r.ok) throw new Error(r.status); });
+          // 12/19 ntfy 가 폰에서 보낸 글을 막음 → 앱스스크립트 다리로(숏츠.js 의 HW신호다리)
+          var 통로 = OM2_보냄.replace("https://ntfy.sh/", "");
+          if (window.HW신호다리) return window.HW신호다리(통로, JSON.stringify({ 채널: 채널, 하는일: 하는일, t: t, sig: sig }));
+          return fetch(OM2_보냄, { method: "POST", body: JSON.stringify({ 채널: 채널, 하는일: 하는일, t: t, sig: sig }) }).then(function (r) { return r.ok; });
+        }).then(function (됨) { if (!됨) throw new Error("신호 못 보냄"); });
       }
       function 보내기(채널들, 하는일, 단추) {           // 고른 채널마다 쪽지 하나씩 차례로
         if (!채널들.length) { 말.textContent = "먼저 채널을 골라 주세요"; return; }

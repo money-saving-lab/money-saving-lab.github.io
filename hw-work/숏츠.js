@@ -122,17 +122,35 @@
     기억(k, v ? "1" : "0");
     if (p) { p.올림 = p.올림 || {}; if (v) p.올림[곳] = 지금때(); else delete p.올림[곳]; }
     var ch = 채널표[id];
-    if (ch && ch.알림) try { fetch("https://ntfy.sh/" + ch.알림, { method: "POST", body: "up " + id + " " + 곳 + " " + (v ? 1 : 0) }); } catch (e) {}
+    return 신호(ch, "up " + id + " " + 곳 + " " + (v ? 1 : 0));
+  }
+  // 12/19 끝판K 「보고했는데 지우기가 안 돼」 = 신호가 PC 통로에 닿았는지 폰에 보여 줌(닿음 true · 못 닿음 false)
+  function 신호(ch, 글) {
+    if (!(ch && ch.알림)) return Promise.resolve(false);
+    try {
+      return fetch("https://ntfy.sh/" + ch.알림, { method: "POST", body: 글 }).then(function (r) { return !!r.ok; }, function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
   }
   // 11/24 사장님 「채널폰 업로드 끝나면 폰 화면에서 삭제」 = 이 폰에서 바로 숨김 + ntfy 「del <id>」 → PC 채널폰.py 가 10분 안에 드라이브 영상·글 휴지통 + 목록에서 뺌
   function 지웠나(id) { return 기억("hw_os_del_" + id) === "1" || !!(편표[id] && 편표[id]._지움); }
-  function 지우기(p) {
-    if (!confirm("이 영상을 지울까요?\n\n「" + (제목들(p)[0] || "").slice(0, 40) + "」\n\n드라이브 영상과 글이 휴지통으로 가고 목록에서 빠져요.")) return;
-    기억("hw_os_del_" + p.id, "1");
-    if (편표[p.id]) 편표[p.id]._지움 = true;
-    var ch = 채널표[p.id];
-    if (ch && ch.알림) try { fetch("https://ntfy.sh/" + ch.알림, { method: "POST", body: "del " + p.id }); } catch (e) {}
-    다시();
+  // 12/19 confirm 창은 앱(칸 두 겹) 안에서 안 뜨는 폰이 있어 「두 번 누르기」 로 · 신호가 닿은 뒤에만 숨김 · 못 닿으면 다시 누르게
+  function 지우기(p, b) {
+    if (b && !b._한번) {
+      b._한번 = true; b.textContent = "⚠ 한 번 더 누르면 목록에서 빠져요";
+      setTimeout(function () { if (b._한번 && !b._보냄) { b._한번 = false; b.textContent = "🗑 다 올렸어요 · 목록에서 빼기"; } }, 5000);
+      return;
+    }
+    if (b) { b._보냄 = true; b.disabled = true; b.textContent = "보내는 중…"; }
+    신호(채널표[p.id], "del " + p.id).then(function (닿음) {
+      if (!닿음) {
+        if (b) { b._보냄 = false; b._한번 = false; b.disabled = false; b.textContent = "✗ 못 보냈어요 · 인터넷 확인 뒤 다시 눌러 주세요"; }
+        return;
+      }
+      기억("hw_os_del_" + p.id, "1");
+      if (편표[p.id]) 편표[p.id]._지움 = true;
+      if (b) b.textContent = "✓ PC 에 보냈어요 · 10분 안에 목록에서 빠져요";
+      setTimeout(다시, 1500);
+    });
   }
   function 남은편(ch) { return (ch.편 || []).filter(function (p) { return !지웠나(p.id); }); }
   var 보고통로 = "hwreport787ad204254be5bece2a";        // 11/23 사장님 「올리고 보고하기 단추 · 나한테 알림 오게」 = 사장님 폰이 https://ntfy.sh/<이 통로> 구독
@@ -333,18 +351,35 @@
     if (지금 === "유튜브" && p.사운드검색어) c.appendChild(el("div", "os-sub", "🎵 유튜브 앱 사운드 검색어: " + p.사운드검색어));
     음악칸(c, p);
     var 했 = 올렸나(p.id, 지금);
-    var 끝 = el("button", "os-done" + (했 ? "" : " report"), 했 ? "↩ " + 지금 + " 「올림」 지우기" : "📤 " + 지금 + "에 올리고 보고하기");
-    끝.type = "button";
-    끝.onclick = function () {
-      var 새 = !올렸나(p.id, 지금);
-      올렸나(p.id, 지금, 새);
-      if (새) { 보고(p, 지금); 눌림(끝, "✓ 보고했어요! 사장님께 알림 갔어요"); setTimeout(다시, 1200); } else 다시();
-    };
-    c.appendChild(끝);
-    var 지 = el("button", "os-done os-del", "🗑 올렸어요 · 지우기");
+    // 12/19 끝판K 사고 = 보고 뒤 같은 자리 단추가 「올림 지우기」 로 바뀌어 바로 또 누르면 보고가 취소됐다
+    //   → 보고 뒤엔 같은 자리에 「✓ 보고됨」 (누를 수 없음) · 잘못 눌렀을 때 되돌리기는 맨 아래 작은 글씨로 따로
+    if (했) {
+      var 됨 = el("div", "os-done report", "✓ " + 지금 + " 올림 보고됨" + (p.올림 && p.올림[지금] ? " · " + p.올림[지금] : ""));
+      됨.style.cursor = "default"; 됨.style.opacity = ".8";
+      c.appendChild(됨);
+    } else {
+      var 끝 = el("button", "os-done report", "📤 " + 지금 + "에 올리고 보고하기");
+      끝.type = "button";
+      끝.onclick = function () {
+        끝.disabled = true; 끝.textContent = "보내는 중…";
+        올렸나(p.id, 지금, true).then(function (닿음) {
+          if (!닿음) { 올렸나(p.id, 지금, false); 끝.disabled = false; 끝.textContent = "✗ 못 보냈어요 · 인터넷 확인 뒤 다시 눌러 주세요"; return; }
+          보고(p, 지금); 눌림(끝, "✓ 보고했어요! 사장님께 알림 갔어요"); setTimeout(다시, 1500);
+        });
+      };
+      c.appendChild(끝);
+    }
+    var 지 = el("button", "os-done os-del", "🗑 다 올렸어요 · 목록에서 빼기");
     지.type = "button";
-    지.onclick = function () { 지우기(p); };
+    지.onclick = function () { 지우기(p, 지); };
     c.appendChild(지);
+    if (했) {
+      var 되 = el("button", "os-sub", "잘못 눌렀어요 · " + 지금 + " 보고 되돌리기");
+      되.type = "button";
+      되.setAttribute("style", "display:block;margin:14px auto 0;background:none;border:0;color:#777;font-size:12px;text-decoration:underline");
+      되.onclick = function () { 올렸나(p.id, 지금, false); 다시(); };
+      c.appendChild(되);
+    }
     return c;
   }
 

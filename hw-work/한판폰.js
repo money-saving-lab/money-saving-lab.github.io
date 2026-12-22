@@ -462,7 +462,7 @@
         var sp = el("div", "hp-step");
         단계들.forEach(function (n) { var x = (d.단계 || {})[n] || {}, s = x.상태 || x || ""; sp.appendChild(el("div", s === "끝" ? "d" : /도는/.test(s) ? "r" : /걸림|실패|멈춤/.test(s) ? "x" : "", n)); });
         sh.appendChild(sp);
-        단계들.forEach(function (n) { var x = (d.단계 || {})[n] || {}; if (x.글 && x.상태 !== "줄섬") sh.appendChild(el("div", "hp-s", n + " — " + x.글)); });
+        단계들.forEach(function (n) { var x = (d.단계 || {})[n] || {}; if (x.글 && x.상태 !== "줄섬") sh.appendChild(el("div", "hp-s", n + " — " + (x.글.length > 80 ? x.글.slice(0, 80) + "…" : x.글))); });
         var w = d.기다림;
         if (w && w.종류 === "제목고르기") {
           sh.appendChild(el("div", "hp-sec", "✋ 제목을 골라 주세요"));

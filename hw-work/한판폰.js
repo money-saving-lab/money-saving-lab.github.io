@@ -65,7 +65,7 @@
     ".hp-tab em{display:block;font-style:normal;font-size:21px;line-height:1.25}.hp-tab.on{color:#F2BE48}.hp-tab.on:before{content:'';position:absolute;left:22%;right:22%;top:0;height:3px;border-radius:0 0 3px 3px;background:#F2BE48}" +
     ".hp-n{position:absolute;top:5px;left:54%;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;line-height:18px}" +
     ".hp-dim{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:5;display:flex;align-items:flex-end}" +
-    ".hp-sheet{width:100%;max-height:88%;overflow-y:auto;background:#12131a;border-radius:22px 22px 0 0;border-top:1px solid rgba(242,190,72,.5);padding:8px 16px 26px;animation:hpup .2s ease-out}" +
+    ".hp-sheet{width:100%;max-height:88%;overflow-y:auto;overscroll-behavior:contain;background:#12131a;border-radius:22px 22px 0 0;border-top:1px solid rgba(242,190,72,.5);padding:8px 16px 26px;animation:hpup .2s ease-out}" +
     ".hp-sheet:before{content:'';display:block;width:44px;height:5px;border-radius:3px;background:#3a3c48;margin:4px auto 12px}" +
     "@keyframes hpup{from{transform:translateY(40%);opacity:.3}}" +
     ".hp-empty{color:#8f93a0;text-align:center;padding:30px 10px;font-size:14px}";
@@ -119,20 +119,35 @@
         if (!답 || !답.됨) return 못(new Error((답 && 답.글) || "못 가져옴"));
         var 번 = 0, k = H.열쇠();
         (function 받기() {
-          깃읽기(k + "/hp/v/" + (답.보기 || 답.n) + ".json", 번).then(function (j) { 풀(j && j.답 !== undefined ? j.답 : j); }, function () {
+          다리답(답.보기 || 답.n).then(function (j) { return j; }, function () { return 깃읽기(k + "/hp/v/" + (답.보기 || 답.n) + ".json", 번); }).then(function (j) { 풀(j && j.답 !== undefined ? j.답 : j); }, function () {
             if (++번 > 24) return 못(new Error("가져온 것을 폰에 싣지 못했어요 — 다시 눌러 주세요")); setTimeout(받기, 번 < 4 ? 3000 : 6000);
           });
         })();
       }).then(function (n) { if (!n) 못(new Error("못 보냄")); });
     });
   }
+  // 12/23 = 시간 제한 붙인 fetch(폰에서 응답 없는 연결이 영영 매달려 다음 읽기까지 막던 것)
+  function 제한(주소, 옵션, 초) {
+    var c = window.AbortController ? new AbortController() : null, o = 옵션 || {}; if (c) o.signal = c.signal;
+    var t = setTimeout(function () { if (c) c.abort(); }, (초 || 12) * 1000);
+    return fetch(주소, o).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+  }
+  // 12/23 = 「보기」 답 내용을 구글 다리에서(PC 채널폰.한판싣기 가 조각으로 적음 · 깃허브를 안 거침)
+  function 다리답(n) {
+    if (!(H.다리 && H.다리.주소 && S.상태통로 && window.crypto && crypto.subtle)) return Promise.reject(new Error("다리 없음"));
+    var 읽 = function (t) { return 제한(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + t, null, 15).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.m) throw new Error("없음"); return j.m; }); };
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(S.상태통로 + ":" + n)).then(function (b) {
+      var 통 = "hwhpv" + Array.prototype.map.call(new Uint8Array(b), function (v) { return ("0" + v.toString(16)).slice(-2); }).join("").slice(0, 20);
+      return 읽(통).then(function (수) { var a = []; for (var i = 0; i < +수; i++) a.push(읽(통 + "_" + i)); return Promise.all(a); });
+    }).then(function (조각) { var j = JSON.parse(조각.join("")); return j && j.답 !== undefined ? j : { 답: j }; });
+  }
   // 깃허브 API(캐시 없음 · 시간당 60번) 먼저 → 넘으면 raw(최대 5분 늦음)
   function 깃읽기(길, 번) {                          // 번 = 다시 해 보는 차례(있으면 raw 길에 캐시 깨기 꼬리 · 새 파일의 「없음」 이 5분 캐시에 남지 않게)
     var 지금 = Date.now(); S.깃쓴 = S.깃쓴.filter(function (t) { return 지금 - t < 3600000; });
-    var 옛길 = function () { return fetch(H.raw(길), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+    var 옛길 = function () { return 제한(H.raw(길), { cache: "no-store" }, 15).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
     if (S.깃쓴.length >= 45) return 옛길();
     S.깃쓴.push(지금);
-    return fetch("https://api.github.com/repos/" + H.저장소 + "/contents/" + 길.split("/").map(encodeURIComponent).join("/") + "?ref=" + H.가지 + "&t=" + 지금, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-store" })
+    return 제한("https://api.github.com/repos/" + H.저장소 + "/contents/" + 길.split("/").map(encodeURIComponent).join("/") + "?ref=" + H.가지 + "&t=" + 지금, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-store" })
       .then(function (r) { if (r.status === 403 || r.status === 429) return 옛길(); if (!r.ok) throw new Error(r.status); return r.json(); });
   }
   function 띠그리기() {
@@ -177,9 +192,9 @@
     // 12/22 밤 = 짧은 상태를 두 곳에서 읽어 새 것 · ① ntfy 「hs」 ② 구글 다리 「읽기」(PC 채널폰.한판싣기 가 적음 · ntfy 하루 한도에 걸려도 답이 닿게)
     var 구 = (H.다리 && H.다리.주소 && window.crypto && crypto.subtle) ? crypto.subtle.digest("SHA-256", new TextEncoder().encode(S.상태통로)).then(function (b) {
       var x = Array.prototype.map.call(new Uint8Array(b), function (v) { return ("0" + v.toString(16)).slice(-2); }).join("").slice(0, 16);
-      return fetch(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=hwhpst" + x).then(function (r) { return r.json(); }).then(function (j) { return j && j.m ? JSON.parse(j.m) : null; });
+      return 제한(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=hwhpst" + x, null, 15).then(function (r) { return r.json(); }).then(function (j) { return j && j.m ? JSON.parse(j.m) : null; });
     }).catch(function () { return null; }) : Promise.resolve(null);
-    var 엔 = fetch("https://ntfy.sh/" + S.상태통로 + "/json?poll=1&since=2h", { cache: "no-store" }).then(function (r) { return r.text(); }).catch(function () { return ""; });
+    var 엔 = 제한("https://ntfy.sh/" + S.상태통로 + "/json?poll=1&since=2h", { cache: "no-store" }, 8).then(function (r) { return r.text(); }).catch(function () { return ""; });
     return Promise.all([엔, 구]).then(function (둘) {
       var t = 둘[0] || "", 끝 = null, 답들 = [];
       t.split(String.fromCharCode(10)).forEach(function (l) { try { var j = JSON.parse(l); if (j.message && j.message.indexOf("hs ") === 0) { 끝 = JSON.parse(j.message.slice(3)); (끝.답 || []).forEach(function (x) { 답들.push(x); }); } } catch (e) {} });
@@ -873,5 +888,12 @@
     }, 5000);
   }
   function 멋() { if (!document.getElementById("hp-css")) { var st = el("style"); st.id = "hp-css"; st.textContent = CSS; document.head.appendChild(st); } }
-  window.HW한판폰 = { 열기: 열기, 멋: 멋 };
+  // 12/23 폰 뒤로가기 = 열린 시트 닫기 → 첫 탭으로 · 닫은 게 있으면 true(index.html 이 앱 닫힘을 막음)
+  function 뒤로() {
+    if (!S.판 || !S.판.isConnected || S.판.offsetParent === null) return false;
+    if (S.시트) { 닫기(); return true; }
+    if (S.탭 !== "만들기") { S.탭 = "만들기"; try { sessionStorage.setItem("hw_hp_tab", "만들기"); } catch (e) {} 새로(true); return true; }
+    return false;
+  }
+  window.HW한판폰 = { 열기: 열기, 멋: 멋, 뒤로: 뒤로 };
 })();

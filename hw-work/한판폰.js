@@ -119,17 +119,17 @@
         if (!답 || !답.됨) return 못(new Error((답 && 답.글) || "못 가져옴"));
         var 번 = 0, k = H.열쇠();
         (function 받기() {
-          깃읽기(k + "/hp/v/" + (답.보기 || 답.n) + ".json").then(function (j) { 풀(j && j.답 !== undefined ? j.답 : j); }, function () {
-            if (++번 > 14) return 못(new Error("가져온 것을 폰에 싣지 못했어요(10분 안에 다시)")); setTimeout(받기, 6000);
+          깃읽기(k + "/hp/v/" + (답.보기 || 답.n) + ".json", 번).then(function (j) { 풀(j && j.답 !== undefined ? j.답 : j); }, function () {
+            if (++번 > 24) return 못(new Error("가져온 것을 폰에 싣지 못했어요 — 다시 눌러 주세요")); setTimeout(받기, 번 < 4 ? 3000 : 6000);
           });
         })();
       }).then(function (n) { if (!n) 못(new Error("못 보냄")); });
     });
   }
   // 깃허브 API(캐시 없음 · 시간당 60번) 먼저 → 넘으면 raw(최대 5분 늦음)
-  function 깃읽기(길) {
+  function 깃읽기(길, 번) {                          // 번 = 다시 해 보는 차례(있으면 raw 길에 캐시 깨기 꼬리 · 새 파일의 「없음」 이 5분 캐시에 남지 않게)
     var 지금 = Date.now(); S.깃쓴 = S.깃쓴.filter(function (t) { return 지금 - t < 3600000; });
-    var 옛길 = function () { return fetch(H.raw(길)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+    var 옛길 = function () { return fetch(H.raw(길), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
     if (S.깃쓴.length >= 45) return 옛길();
     S.깃쓴.push(지금);
     return fetch("https://api.github.com/repos/" + H.저장소 + "/contents/" + 길.split("/").map(encodeURIComponent).join("/") + "?ref=" + H.가지 + "&t=" + 지금, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-store" })

@@ -880,6 +880,7 @@
       t.split(String.fromCharCode(10)).forEach(function (l) { try { var j = JSON.parse(l); if (j.message && j.message.indexOf("hs ") === 0) 끝 = JSON.parse(j.message.slice(3)); } catch (e) {} });
       if (끝) {
         var 상 = 한.상태 = 한.상태 || {};
+        if (/^\d\d-\d\d /.test(String(끝.때 || ""))) 끝.때 = new Date().getFullYear() + "-" + 끝.때;   // 한판 짧은 상태 때 = 「MM-DD HH:MM:SS」 → 해 붙여 견줌
         if (!상.때 || String(끝.때 || "") >= String(상.때)) {
           상.한판켜짐 = !!끝.켜짐; 상.도는편 = 끝.도는편 || null; 상.때 = 끝.때 || 상.때;
           if (끝.대기실) { var 옛 = {}; (상.대기실 || []).forEach(function (x) { 옛[x.id] = x; }); 상.대기실 = 끝.대기실.map(function (x) { var o = 옛[x.id] || {}; for (var k in x) o[k] = x[k]; return o; }); }

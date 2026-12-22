@@ -206,7 +206,7 @@
   var 탭들 = [["만들기", "✨"], ["소재", "🔭"], ["굽는 중", "🔥"], ["다 된 것", "🎞"], ["관리", "⚙"]];
   function 틀() {
     var d = S.판; d.innerHTML = "";
-    if (!document.getElementById("hp-css")) { var st = el("style"); st.id = "hp-css"; st.textContent = CSS; document.head.appendChild(st); }
+    멋();
     var w = el("div", "hp"); d.appendChild(w); d.style.overflow = "hidden";
     var top = el("div", "hp-top"); top.appendChild(el("i", "hp-dot")); top.appendChild(el("div", "hp-now")); top.appendChild(el("div", "hp-cnt"));
     var re = el("button", "hp-re", "↻"); re.type = "button"; re.title = "새로 읽기"; re.onclick = function () { re.textContent = "…"; 명령("새로고침", {}, "한판 상태 새로 받기"); 전체(true).then(function () { re.textContent = "↻"; }); }; top.appendChild(re);
@@ -599,5 +599,6 @@
       else if ((기다리나() && S.틱 % 2 === 0) || S.틱 % 4 === 0) 폴();   // 답 기다릴 땐 10초마다 · 평소 20초마다(ntfy 한도 안)
     }, 5000);
   }
-  window.HW한판폰 = { 열기: 열기 };
+  function 멋() { if (!document.getElementById("hp-css")) { var st = el("style"); st.id = "hp-css"; st.textContent = CSS; document.head.appendChild(st); } }
+  window.HW한판폰 = { 열기: 열기, 멋: 멋 };
 })();

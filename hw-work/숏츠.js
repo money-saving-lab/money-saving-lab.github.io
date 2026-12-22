@@ -730,9 +730,90 @@
       });
       c.appendChild(단); c.appendChild(m); 줄.appendChild(c);
     });
-    var 편 = 상.편들 || [];
-    if (편.length) { 줄.appendChild(el("div", "os-sub", "최근 편")); 편.slice(0, 10).forEach(function (p) { 줄.appendChild(el("div", "os-sub", (p.다됨 ? "✅ " : p.기다림 ? "⏳ " : "▶ ") + (p.이름 || p.id) + (p.때 ? " · " + p.때 : ""))); }); }
     안.appendChild(줄);
+    // 12/22 2단계 = 편들(제목 고르기 · 다시 · 멈춤 · 카드 짓기)
+    var 편칸 = 한칸("② -2 편들"), 편 = 상.편들 || [];
+    if (!편.length) 편칸.appendChild(el("div", "os-empty", "편이 없어요"));
+    편.slice(0, 15).forEach(function (p) {
+      var c = el("div", "os-card"), m = el("div", "os-msg"), 기 = p.기다림;
+      c.appendChild(el("div", "os-chname", (p.다됨 ? "✅ " : 기 ? "⏳ " : "▶ ") + (p.이름 || p.id)));
+      c.appendChild(el("div", "os-sub", [p.모양, p.때, 기 && 기.종류 ? "기다림: " + 기.종류 : (typeof 기 === "string" ? 기 : "")].filter(Boolean).join(" · ")));
+      if (기 && 기.종류 === "제목고르기" && (기.제목후보 || []).length) {
+        c.appendChild(el("div", "os-sub", "제목을 골라 주세요 → 대본 시작"));
+        기.제목후보.forEach(function (t) { c.appendChild(한단("✔ " + t, function () { 한명령("제목확정", { id: p.id, 제목: String(t).slice(0, 120) }, m); })); });
+      }
+      var 단 = el("div", "sc-btns");
+      var 단계 = el("select"); ["분석", "대본", "목소리", "장면", "굽기", "완성"].forEach(function (s) { var o = el("option", null, s); o.value = s; 단계.appendChild(o); });
+      단계.style.cssText = "padding:8px;border-radius:9px;background:#111;color:#eee;border:1px solid #555";
+      단.appendChild(단계);
+      단.appendChild(한단("이 단계부터 다시", function () { if (confirm("「" + (p.이름 || p.id) + "」 을 " + 단계.value + " 단계부터 다시 할까요?")) 한명령("편다시", { id: p.id, 단계: 단계.value }, m); }));
+      단.appendChild(한단("멈춤", function () { 한명령("편멈춤", { id: p.id }, m); }));
+      if (p.다됨) 단.appendChild(한단("📇 카드 짓기", function () { 한.카드편 = 한.카드편 === p.id ? "" : p.id; 한그리기(); }));
+      c.appendChild(단);
+      if (한.카드편 === p.id) {
+        var 롱 = ((한.모두 && 한.모두.채널들) || (자료 && 자료.채널들) || []).filter(function (x) { return x.꼴 === "롱폼"; });
+        var 코 = el("select"); 코.style.cssText = 단계.style.cssText;
+        롱.forEach(function (x) { var o = el("option", null, x.채널 || x.코드); o.value = x.코드; 코.appendChild(o); });
+        var 제 = 한입력("유튜브 제목"); 제.value = p.제목 || "";
+        var 이 = 한입력("카드 이름(없으면 비움)"), 꼴 = "까", 꼴줄 = el("div");
+        function 꼴그림() { 꼴줄.innerHTML = ""; ["까", "진짜이유"].forEach(function (g) { 꼴줄.appendChild(칩(g, 꼴 === g, function () { 꼴 = g; 꼴그림(); })); }); }
+        꼴그림();
+        c.appendChild(코); c.appendChild(제); c.appendChild(꼴줄); c.appendChild(이);
+        c.appendChild(한단("카드 폴더 짓기", function () {
+          if (!코.value || !제.value.trim()) { m.textContent = "채널과 제목을 넣어 주세요"; return; }
+          var a = { id: p.id, 코드: 코.value, 제목: 제.value.trim().slice(0, 120), 꼴: 꼴 }; if (이.value.trim()) a.이름 = 이.value.trim().slice(0, 40);
+          한명령("카드짓기", a, m);
+        }));
+        c.appendChild(el("div", "os-sub", "카드 폴더까지만 지어요 · 폰으로 보내기는 썸네일 눈 확인 뒤 총괄이 해요"));
+      }
+      c.appendChild(m); 편칸.appendChild(c);
+    });
+    안.appendChild(편칸);
+    // 12/22 2단계 = 예약
+    var 예칸 = 한칸("② -3 예약"), 예 = 상.예약 || [];
+    예.forEach(function (x) {
+      var c = el("div", "os-card"), m = el("div", "os-msg"), 단 = el("div", "sc-btns");
+      c.appendChild(el("div", "os-chname", x.제목 || x.링크 || x.id));
+      c.appendChild(el("div", "os-sub", [x.상태, x.모양, x.엔진 ? "엔진" + x.엔진 : "", x.글].filter(Boolean).join(" · ")));
+      ["위", "아래", "맨앞", "다시", "빼기"].forEach(function (동) { 단.appendChild(한단(동, function () { if (동 === "빼기" && !confirm("예약을 뺄까요?")) return; 한명령("예약동작", { id: x.id, 동작: 동 }, m); })); });
+      c.appendChild(단); c.appendChild(m); 예칸.appendChild(c);
+    });
+    if (!예.length) 예칸.appendChild(el("div", "os-empty", "예약이 없어요"));
+    var 예링 = 한입력("예약할 영상 링크"), 예제 = 한입력("제목(없으면 비움)"), 예요 = 한입력("요청(없으면 비움)"), 예길 = 한입력("길이(분)"), 예m = el("div", "os-msg");
+    예길.inputMode = "numeric";
+    [예링, 예제, 예요, 예길].forEach(function (x) { 예칸.appendChild(x); });
+    예칸.appendChild(한단("예약 넣기", function () {
+      var u = 예링.value.trim(); if (!/^https?:\/\//.test(u)) { 예m.textContent = "링크를 넣어 주세요"; return; }
+      var a = { 링크: u }; if (예제.value.trim()) a.제목 = 예제.value.trim().slice(0, 100); if (예요.value.trim()) a.요청 = 예요.value.trim().slice(0, 100); if (+예길.value) a.길이분 = +예길.value;
+      if ((상.설정 || {}).기본_모양) a.모양 = 상.설정.기본_모양;
+      한명령("예약넣기", a, 예m);
+    }));
+    예칸.appendChild(예m); 안.appendChild(예칸);
+    // 12/22 3단계 = 총괄과 대화 · 설정
+    var 대칸 = 한칸("💬 한판 총괄에게 말하기"), 말칸 = 한입력("하고 싶은 말(200자 안)", "area"), 대m = el("div", "os-msg");
+    대칸.appendChild(말칸);
+    대칸.appendChild(한단("보내기", function () { var t = 말칸.value.trim(); if (!t) return; 한명령("대화", { 말: t.slice(0, 200) }, 대m).then(function (됨) { if (됨) 말칸.value = ""; }); }));
+    대칸.appendChild(대m);
+    ((상.답 || []).filter(function (x) { return x.c === "대화"; }).slice(-3)).forEach(function (x) { 대칸.appendChild(el("div", "os-card", "🤖 " + (x.글 || ""))); });
+    안.appendChild(대칸);
+    var 설칸 = 한칸("⚙ 한판 설정"), 설 = 상.설정 || {}, 설m = el("div", "os-msg");
+    ["클로드길", "GPT구독길", "제미나이구독길", "GPT먼저", "아침굽기막기", "검수기다림"].forEach(function (k) {
+      if (!(k in 설)) return;
+      var 줄 = el("div"); 줄.style.margin = "4px 0";
+      줄.appendChild(el("span", "os-sub", k + " "));
+      줄.appendChild(칩("켬", 설[k] === true, function () { if (설[k] !== true) 한명령("설정", (function () { var o = {}; o[k] = true; return o; })(), 설m); }));
+      줄.appendChild(칩("끔", 설[k] === false, function () { if (설[k] !== false) 한명령("설정", (function () { var o = {}; o[k] = false; return o; })(), 설m); }));
+      설칸.appendChild(줄);
+    });
+    ["기본_모양", "목소리_길", "브루성우"].forEach(function (k) {
+      if (!(k in 설)) return;
+      var 입 = 한입력(k); 입.value = 설[k] == null ? "" : String(설[k]);
+      설칸.appendChild(el("div", "os-sub", k)); 설칸.appendChild(입);
+      설칸.appendChild(한단(k + " 바꾸기", function () { var o = {}; o[k] = 입.value.trim().slice(0, 60); 한명령("설정", o, 설m); }));
+    });
+    if (!Object.keys(설).length) 설칸.appendChild(el("div", "os-empty", "설정 값을 아직 못 받았어요"));
+    설칸.appendChild(el("div", "os-sub", "켬/끔은 지금 값 · 바꾸면 한판에 닿은 뒤 다음 상태(최대 10분)에 보여요"));
+    설칸.appendChild(설m); 안.appendChild(설칸);
     // ④ 보낸 명령 답
     var 답칸 = 한칸("③ 보낸 명령");
     var 보 = 한보낸().slice().reverse();
@@ -782,7 +863,7 @@
   function 한읽기(강제) {
     var k = 열쇠(); if (!k) { 한.판.innerHTML = '<div class="os-empty">메인 링크로 연 폰에서만 보여요</div>'; return; }
     fetch(raw(k + "/all.json")).then(function (r) { return r.json(); }).then(function (a) {
-      var h = a.한판 || {};
+      var h = a.한판 || {}; 한.모두 = a;
       return Promise.all([h.통로 ? 풀글(h.통로) : "", h.열쇠 ? 풀글(h.열쇠) : ""]).then(function (x) { 한.통로 = x[0]; 한.열쇠 = x[1]; }, function () {});
     }).catch(function () {}).then(function () {
       return Promise.all([

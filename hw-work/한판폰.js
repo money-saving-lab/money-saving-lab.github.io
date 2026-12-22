@@ -364,6 +364,7 @@
     if (g.보기 === "해외") return 해외시트(g);
     if (g.판 === "채굴") return 채굴시트(g);
     if (g.판 && 본부길[g.판]) return 본부시트(g.판, (g.아이콘 || "") + " " + g.이름, g);
+    if (g.키 === "정치썰" || g.키 === "정치") return 본부시트("정치", "🏛 정치 쇼츠", g);      // 12/23 사장님 「정치프리셋도 만들고 폰에도 추가」
     시트((g.아이콘 || "") + " " + g.이름, function (sh) {
       sh.appendChild(카드("🔧 준비 중", "PC 한판에서 이 갈래의 굽는 길을 아직 짓고 있어요. 지금은 소재 찾기까지만 돼요.", "hot"));
       if (g.소재) sh.appendChild(단추("🔎 " + g.소재 + " 소재 찾기", "go", function () { 닫기(); 벤치시트(g.소재); }));
@@ -459,7 +460,7 @@
   }
 
   // 갈래 판(인물·감동·쇼핑·영드·게시물) = 열면 바로 PC 판을 가져와 「소재 찾기 → 편 목록 → 굽기」 · 몸 칸 = PC 쇼츠.js 그대로
-  var 본부길 = { 인물: ["/api/인물판", "/api/인물굽기"], 감동: ["/api/감동판", "/api/감동굽기"], 쇼핑: ["/api/쇼핑판", "/api/쇼핑굽기"], 영드: ["/api/영드판", "/api/영드굽기"], 게시물: ["/api/게시물판", ""] };
+  var 본부길 = { 인물: ["/api/인물판", "/api/인물굽기"], 감동: ["/api/감동판", "/api/감동굽기"], 쇼핑: ["/api/쇼핑판", "/api/쇼핑굽기"], 영드: ["/api/영드판", "/api/영드굽기"], 게시물: ["/api/게시물판", ""], 정치: ["/api/정치판", "/api/정치굽기"] };
   function 본부시트(키, 이름, g) {
     var st = S.본부[키] = S.본부[키] || { 판: null, 말: "", 개수: "", 갈래: "썰", 주제: "", 채널: "", 인물편: "", 이름: "", 영문: "", 나라: "", 작품: "", 코드: "" };
     function 가져오기() { st.판 = "기다림"; 시트다시(); 보기(본부길[키][0], 이름 + " 판 가져오기").then(function (j) { st.판 = j || {}; 시트다시(); }, function (e) { st.판 = null; st.못 = e.message; 시트다시(); }); }
@@ -514,6 +515,29 @@
         새.style.marginTop = "10px"; sh.appendChild(새);
         sh.appendChild(el("div", "hp-p", "지금 쇼핑 굽기는 한국어 · 유튜브 쇼핑 태그 채널용이에요(아마존용 영어·일본어 대본은 아직 없어요)."));
       }
+      if (키 === "정치") {                          // 하기 /api/정치편 {주소, 제목, 시작, 끝, 기사, 시각, 채널} · 원본 = 공공·공식 채널 먼저
+        ["주소", "제목", "시작", "끝", "기사", "시각"].forEach(function (k) { st[k] = st[k] || ""; });
+        sh.appendChild(el("div", "hp-lbl", "① 새 정치 편 만들기 — 원본 영상 주소 하나 (KTV·국회방송·정당 공식 채널 먼저)"));
+        var 정링 = 입력("원본 영상 주소", st.주소, function (v) { st.주소 = v; }); 정링.inputMode = "url"; sh.appendChild(정링);
+        sh.appendChild(줄(단추("📋 붙여넣기", "sm", function () { if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (x) { if (x) { st.주소 = x.trim(); 정링.value = st.주소; } }, function () { 알림띠("칸을 길게 눌러 붙여 주세요"); }); else 알림띠("칸을 길게 눌러 붙여 주세요"); }), 단추("지우기", "sm", function () { st.주소 = ""; 정링.value = ""; })));
+        sh.appendChild(el("div", "hp-lbl", "제목 (꼭 · 무슨 일인지 한 줄)")); sh.appendChild(입력("예: ○○ 장관 국회 답변", st.제목, function (v) { st.제목 = v; }));
+        sh.appendChild(el("div", "hp-lbl", "쓸 구간 (긴 영상은 꼭 · 초 90 또는 분:초 1:30)")); sh.appendChild(줄(입력("시작 (예: 1:30)", st.시작, function (v) { st.시작 = v; }), 입력("끝 (예: 2:20)", st.끝, function (v) { st.끝 = v; })));
+        sh.appendChild(el("div", "hp-lbl", "기사 주소 (없어도 됨 · 다섯 개까지 · 한 줄에 하나)")); sh.appendChild(입력("사실 확인에 쓸 기사 주소", st.기사, function (v) { st.기사 = v; }, "area"));
+        sh.appendChild(el("div", "hp-lbl", "시각 (없어도 됨 · 비우면 어느 편도 들지 않아요)")); sh.appendChild(입력("비워 두면 중립", st.시각, function (v) { st.시각 = v; }));
+        sh.appendChild(el("div", "hp-lbl", "채널 (없어도 됨)")); sh.appendChild(입력("없으면 비워 두세요", st.채널, function (v) { st.채널 = v; }));
+        var 정새 = 단추("🏛 새 정치 편 만들기", "go", function () {
+          var 주 = st.주소.trim().split(/\s+/)[0] || "";
+          if (!/^https?:\/\//i.test(주)) return 알림띠("원본 영상 주소를 먼저 넣어 주세요");
+          if (!st.제목.trim()) return 알림띠("제목을 한 줄 적어 주세요");
+          var 기 = st.기사.split(/\s+/).filter(function (x) { return /^https?:\/\//i.test(x); });
+          if (기.length > 5) return 알림띠("기사 주소는 다섯 개까지예요");
+          하기("/api/정치편", { 주소: 주, 제목: st.제목.trim(), 시작: st.시작.trim(), 끝: st.끝.trim(), 기사: 기.join(String.fromCharCode(10)), 시각: st.시각.trim(), 채널: st.채널.trim() }, "새 정치 편 만들기", function (답) {
+            if (답 && 답.됨) { ["주소", "제목", "시작", "끝", "기사", "시각"].forEach(function (k) { st[k] = ""; }); setTimeout(가져오기, 30000); }
+          });
+        });
+        정새.style.marginTop = "10px"; sh.appendChild(정새);
+        sh.appendChild(el("div", "hp-p", "편 줄에 ⛔ 걸림이 뜨거나 판정이 「보류」 면 올리지 마세요(비방 낱말 · 발언과 다름 · 저작권 초)."));
+      }
       if (키 === "영드") {
         var 영 = (판.나라 || []).map(function (n) { return [n.이름, n.이름 + " (" + n.말 + ")"]; });
         if (영.length && !영.some(function (x) { return x[0] === st.나라; })) st.나라 = 영[0][0];
@@ -548,6 +572,12 @@
         else if (키 === "영드") {
           c = 카드((p.나라 || "") + " · " + (p.작품 || p.폴더) + (p.연도 ? " (" + p.연도 + ")" : ""), (p.때 || "") + (p.원본 ? " · 원본 ✓" : " · ⚠ 원본.mp4 없음") + (p.장면 ? " · 장면 ✓" : "") + (p.편집안 ? " · 짜기 ✓" : "") + (p.길이 ? " · " + p.길이 + "초 " + (p.통과 ? "✅" : "⛔ " + (p.걸림 || []).join(" / ")) : "") + 대);
           if (p.원본) c.appendChild(넣기(sh, p, { 폴더: p.폴더 })); else c.appendChild(el("div", "hp-s", "PC 에서 이 편 폴더에 원본.mp4 를 넣으면 굽기 단추가 나와요."));
+        }
+        else if (키 === "정치") {
+          c = 카드(p.제목 || p.폴더, (p.원본채널 || "") + (p.원본종류 ? " · 원본 " + p.원본종류 : "") + (p.구간 ? " · " + (typeof p.구간 === "string" ? p.구간 : JSON.stringify(p.구간)) : "") + (p.완성 ? " · 완성 ✓" : "") + (p.판정 ? " · 판정 " + p.판정 : "") + 대);
+          if (p.판정 && /보류/.test(p.판정)) { var 보 = el("div", "hp-s", "⛔ 판정 보류 — 올리지 마세요"); 보.style.cssText = "color:#ff8a80;font-weight:700"; c.appendChild(보); }
+          (p.걸림 || []).slice(0, 8).forEach(function (g2) { var 걸 = el("div", "hp-s", (/^⛔|^⚠/.test(g2) ? "" : "⛔ ") + g2); 걸.style.color = "#ff8a80"; c.appendChild(걸); });
+          c.appendChild(넣기(sh, p, { 폴더: p.폴더 }));
         }
         else {
           c = 카드((p.갈래 || "") + " · " + (p.제목 || p.폴더), (p.채널 || "") + " · " + (p.말 || "") + " · " + (p.장 || 0) + "장");

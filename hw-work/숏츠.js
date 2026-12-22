@@ -642,7 +642,165 @@
     if (s.length > 150) 판.appendChild(el("div", "os-empty", "위 150편까지 보여요(전체 " + s.length + "편)"));
   }
 
+  // ── 12/22 🌏 한판 조종 1단계(한판 방 꼴 · C:\HW한판\앱\폰조종.py 맨 위) ──
+  //   폰 → 다리 → ntfy <한판 통로> 「hp <서명32> <명령 json>」 · 서명 = HMAC-SHA256(한판 열쇠 글, 명령 json) 16진 앞 32자
+  //   한판 → R2 상태·스캐너 → (R2 는 사이트 읽기 막힘) PC 채널폰.py 가 10분마다 cp 가지 <메인 열쇠>/hp/ 로 옮김
+  var 한 = { 판: null, 통로: "", 열쇠: "", 상태: null, 스캔: null, 스탭: "쇼츠", 갈래: "", 굽기: "롱폼", 엔진: "1", 후보n: "" };
+  function 풀글(c) {
+    var 키 = 기억("hw_r2_" + 열쇠());
+    if (!키 || !c || !window.crypto || !crypto.subtle) return Promise.reject(new Error("열쇠 없음"));
+    var s = c.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+    var 판 = Uint8Array.from(atob(s), function (ch) { return ch.charCodeAt(0); });
+    var 키판 = new Uint8Array(키.match(/../g).map(function (h) { return parseInt(h, 16); }));
+    return crypto.subtle.importKey("raw", 키판, "AES-GCM", false, ["decrypt"]).then(function (k) {
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: 판.slice(0, 12) }, k, 판.slice(12));
+    }).then(function (x) { return new TextDecoder().decode(x); });
+  }
+  function 한보낸(v) { if (v === undefined) { try { return JSON.parse(기억("hw_hp_sent") || "[]"); } catch (e) { return []; } } 기억("hw_hp_sent", JSON.stringify(v.slice(-15))); }
+  function 한명령(c, a, m) {
+    if (!한.통로 || !한.열쇠) { if (m) m.textContent = "아직 한판 통로가 없어요(PC 가 다음 차례에 실어요 · 10분 뒤)"; return Promise.resolve(false); }
+    var n = ""; for (var i = 0; i < 12; i++) n += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)];
+    var 글 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: n, c: c, a: a || {} }), en = new TextEncoder();
+    return crypto.subtle.importKey("raw", en.encode(한.열쇠), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+      .then(function (k) { return crypto.subtle.sign("HMAC", k, en.encode(글)); })
+      .then(function (b) {
+        var 서 = Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("").slice(0, 32);
+        var 몸 = "hp " + 서 + " " + 글;
+        if (몸.length > 400) { if (m) m.textContent = "글이 너무 길어요(400자 안) — 요청·대본을 줄여 주세요"; return false; }
+        if (m) m.textContent = "보내는 중…";
+        return 다리(한.통로, 몸).then(function (됨) {
+          if (됨) { var v = 한보낸(); v.push({ n: n, c: c, 때: Date.now(), 글: (a && (a.제목 || a.링크 || a.id)) || "" }); 한보낸(v); }
+          if (m) m.textContent = 됨 ? "✓ 보냈어요 · 한판에 닿기까지 1~2분 · 답은 아래 「보낸 명령」 에(화면 갱신은 최대 10분)" : "못 보냈어요 — 잠시 뒤 다시";
+          return 됨;
+        });
+      });
+  }
+  function 한칸(이름) { var s = el("section", "os-ch"), h = el("div", "os-chhead"); h.appendChild(el("div", "os-chname", 이름)); s.appendChild(h); return s; }
+  function 한입력(안내, 꼴) { var i = el(꼴 === "area" ? "textarea" : "input"); i.placeholder = 안내; i.style.cssText = "width:100%;box-sizing:border-box;margin:5px 0;padding:10px;border-radius:9px;border:1px solid #555;background:#111;color:#eee;font:inherit;font-size:15px" + (꼴 === "area" ? ";min-height:60px" : ""); return i; }
+  function 한단(글, 할일) { var b = el("button", "os-btn", 글); b.type = "button"; b.onclick = 할일; return b; }
+  function 한답(n) { return ((한.상태 && 한.상태.답) || []).filter(function (x) { return x.n === n; })[0]; }
+  function 한그리기() {
+    var d = 한.판; if (!d) return;
+    var y = d.scrollTop; d.innerHTML = "";
+    var 안 = el("div"); 안.style.padding = "10px 12px 30px"; d.appendChild(안);
+    var 상 = 한.상태 || {};
+    var 머 = 한칸("🌏 한판 조종");
+    머.appendChild(el("div", "os-sub", (상.한판켜짐 ? "🟢 한판 켜짐" : "⚪ 한판 꺼짐(또는 소식 없음)") + (상.때 ? " · 상태 " + 상.때 : "") + " · 누른 뒤 한판에 닿기까지 1~2분 · 이 화면 상태는 최대 10분 늦어요"));
+    머.appendChild(한단("↻ 새로 읽기", function () { 한읽기(true); }));
+    var 새m = el("div", "os-msg");
+    머.appendChild(한단("📡 한판에 지금 상태 보내라고 하기", function () { 한명령("새로고침", {}, 새m); })); 머.appendChild(새m);
+    if (상.알림) 머.appendChild(el("div", "os-sub", "🔔 " + (typeof 상.알림 === "string" ? 상.알림 : JSON.stringify(상.알림))));
+    안.appendChild(머);
+    // ① 링크 넣고 굽기
+    var 굽 = 한칸("① 링크 넣고 굽기"), 링 = 한입력("영상 링크(유튜브·틱톡 …)");
+    링.value = 한.링 || ""; 링.oninput = function () { 한.링 = 링.value; };
+    var 고줄 = el("div"); 고줄.style.margin = "6px 0";
+    ["롱폼", "바로굽기", "해짜"].forEach(function (g) { 고줄.appendChild(칩(g, 한.굽기 === g, function () { 한.굽기 = g; 한그리기(); })); });
+    굽.appendChild(링); 굽.appendChild(고줄);
+    var 요, 길, 채, gm = el("div", "os-msg");
+    if (한.굽기 === "롱폼") { 요 = 한입력("요청(없으면 비움)"); 길 = 한입력("길이(분 · 없으면 비움)"); 길.inputMode = "numeric"; 굽.appendChild(요); 굽.appendChild(길); }
+    if (한.굽기 === "바로굽기") {
+      var 엔 = el("div"); 엔.appendChild(el("div", "os-sub", "엔진"));
+      [["1", "엔진1 영상자동화"], ["2", "엔진2 통합"], ["3", "엔진3 빠른한판"]].forEach(function (x) { 엔.appendChild(칩(x[1], 한.엔진 === x[0], function () { 한.엔진 = x[0]; 한그리기(); })); });
+      채 = 한입력("채널(없으면 비움)"); 굽.appendChild(엔); 굽.appendChild(채);
+    }
+    굽.appendChild(한단(한.굽기 === "바로굽기" ? "제목 후보 셋 받기" : "굽기 시작", function () {
+      var u = (링.value || "").trim(); if (!/^https?:\/\//.test(u)) { gm.textContent = "링크를 넣어 주세요"; return; }
+      if (한.굽기 === "롱폼") { var a = { 링크: u }; if (요.value.trim()) a.요청 = 요.value.trim().slice(0, 150); if (+길.value) a.길이분 = +길.value; 한명령("롱폼", a, gm); }
+      else if (한.굽기 === "해짜") 한명령("해짜", { 링크: u }, gm);
+      else 한명령("바로후보", { 링크: u, 채널: (채.value || "").trim() }, gm).then(function (됨) { if (됨) { var v = 한보낸(); v[v.length - 1].엔진 = 한.엔진; v[v.length - 1].링크 = u; v[v.length - 1].채널 = (채.value || "").trim(); 한보낸(v); } });
+    }));
+    굽.appendChild(gm); 안.appendChild(굽);
+    // ③ 굽기 줄
+    var 줄 = 한칸("② 굽기 줄");
+    var 도 = 상.도는편;
+    줄.appendChild(el("div", "os-sub", 도 ? "▶ 지금: " + (도.이름 || 도.id || "") + (도.단계 ? " · " + 도.단계 : "") + (도.글 ? " · " + 도.글 : "") : "지금 도는 편 없음"));
+    var 대 = 상.대기실 || [];
+    if (!대.length) 줄.appendChild(el("div", "os-empty", "대기실이 비었어요"));
+    대.forEach(function (x) {
+      var c = el("div", "os-card");
+      c.appendChild(el("div", "os-chname", (x.차례 != null ? x.차례 + ". " : "") + (x.편 || x.id)));
+      c.appendChild(el("div", "os-sub", [x.방, x.상태, x.예상분 ? "약 " + x.예상분 + "분" : "", x.메모].filter(Boolean).join(" · ")));
+      var m = el("div", "os-msg"), 단 = el("div", "sc-btns");
+      ["위", "아래", "맨앞", "다시", "멈춤", "빼기"].forEach(function (동) {
+        단.appendChild(한단(동, function () { if (동 === "빼기" && !confirm("「" + (x.편 || x.id) + "」 을 대기실에서 뺄까요?")) return; 한명령("대기실", { id: x.id, 동작: 동 }, m); }));
+      });
+      c.appendChild(단); c.appendChild(m); 줄.appendChild(c);
+    });
+    var 편 = 상.편들 || [];
+    if (편.length) { 줄.appendChild(el("div", "os-sub", "최근 편")); 편.slice(0, 10).forEach(function (p) { 줄.appendChild(el("div", "os-sub", (p.다됨 ? "✅ " : p.기다림 ? "⏳ " : "▶ ") + (p.이름 || p.id) + (p.때 ? " · " + p.때 : ""))); }); }
+    안.appendChild(줄);
+    // ④ 보낸 명령 답
+    var 답칸 = 한칸("③ 보낸 명령");
+    var 보 = 한보낸().slice().reverse();
+    if (!보.length) 답칸.appendChild(el("div", "os-empty", "아직 보낸 명령이 없어요"));
+    보.forEach(function (x) {
+      var 답 = 한답(x.n), c = el("div", "os-card");
+      c.appendChild(el("div", "os-chname", x.c + (x.글 ? " · " + String(x.글).slice(0, 40) : "")));
+      c.appendChild(el("div", "os-sub", new Date(x.때).toLocaleString("ko-KR") + " · " + (답 ? (답.됨 ? "✅ 됨" : "❌ 안 됨") + (답.글 ? " · " + 답.글 : "") : "⏳ 아직 답 없음(1~2분 + 화면 최대 10분)")));
+      if (답 && 답.후보 && 답.후보.length && x.c === "바로후보") {
+        var m = el("div", "os-msg");
+        답.후보.forEach(function (t) { var 제 = typeof t === "string" ? t : (t.제목 || JSON.stringify(t)); c.appendChild(한단("이 제목으로 굽기: " + 제, function () { 한명령("바로시작", { 엔진: x.엔진 || "1", 제목: 제, 링크: x.링크 || "", 채널: x.채널 || "" }, m); })); });
+        c.appendChild(m);
+      }
+      답칸.appendChild(c);
+    });
+    안.appendChild(답칸);
+    // ⑤ 스캐너
+    var 스 = 한칸("④ 스캐너 · 이걸로 만들기"), sc = 한.스캔;
+    if (!sc) 스.appendChild(el("div", "os-empty", "스캐너 자료를 아직 못 받았어요"));
+    else {
+      var 탭 = el("div"); 탭.style.margin = "6px 0";
+      ["쇼츠", "롱폼"].forEach(function (g) { 탭.appendChild(칩(g, 한.스탭 === g, function () { 한.스탭 = g; 한.갈래 = ""; 한그리기(); })); });
+      스.appendChild(탭);
+      var 묶 = (sc[한.스탭 === "쇼츠" ? "쇼츠" : "롱폼"]) || {}, 키들 = Object.keys(묶);
+      var 이름표 = {}; (sc.본부갈래 || []).forEach(function (g) { 이름표[g.키] = g.이름; });
+      if (!한.갈래 || 키들.indexOf(한.갈래) < 0) 한.갈래 = 키들[0] || "";
+      var 갈 = el("div"); 갈.style.margin = "4px 0 8px";
+      키들.forEach(function (k) { 갈.appendChild(칩(이름표[k] || k, 한.갈래 === k, function () { 한.갈래 = k; 한그리기(); })); });
+      스.appendChild(갈);
+      (묶[한.갈래] || []).slice(0, 40).forEach(function (r) {
+        var 쇼 = 한.스탭 === "쇼츠", 주 = 쇼 ? "https://www.youtube.com/shorts/" + r.id : "https://www.youtube.com/watch?v=" + r.id;
+        var c = el("div", "os-card");
+        c.appendChild(el("div", "sc-t", r.제목 || ""));
+        if (r.뜻 || r.원제) c.appendChild(el("div", "os-sub", r.뜻 || r.원제));
+        c.appendChild(el("div", "os-sub", [r.채널, r.조회 ? "조회 " + 숫(r.조회) : "", r.배수 ? "🔥 " + r.배수 + "배" : "", r.나라 || r.말 || "", r.길이초 ? 길이(r.길이초) : "", r.올린때 || ""].filter(Boolean).join(" · ")));
+        var m = el("div", "os-msg"), 단 = el("div", "sc-btns");
+        단.appendChild(고리("▶ 보기", 주));
+        if (쇼) 단.appendChild(한단("이걸로 해짜", function () { 한명령("해짜", { 링크: 주 }, m); }));
+        else { 단.appendChild(한단("이걸로 롱폼", function () { 한명령("롱폼", { 링크: 주 }, m); })); 단.appendChild(한단("바로굽기 제목 받기", function () { 한명령("바로후보", { 링크: 주, 채널: "" }, m).then(function (됨) { if (됨) { var v = 한보낸(); v[v.length - 1].엔진 = 한.엔진; v[v.length - 1].링크 = 주; 한보낸(v); } }); })); }
+        c.appendChild(단); c.appendChild(m); 스.appendChild(c);
+      });
+      if (sc.때) 스.appendChild(el("div", "os-sub", "스캐너 " + sc.때));
+    }
+    안.appendChild(스);
+    d.scrollTop = y;
+  }
+  function 한읽기(강제) {
+    var k = 열쇠(); if (!k) { 한.판.innerHTML = '<div class="os-empty">메인 링크로 연 폰에서만 보여요</div>'; return; }
+    fetch(raw(k + "/all.json")).then(function (r) { return r.json(); }).then(function (a) {
+      var h = a.한판 || {};
+      return Promise.all([h.통로 ? 풀글(h.통로) : "", h.열쇠 ? 풀글(h.열쇠) : ""]).then(function (x) { 한.통로 = x[0]; 한.열쇠 = x[1]; }, function () {});
+    }).catch(function () {}).then(function () {
+      return Promise.all([
+        fetch(raw(k + "/hp/상태.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+        (강제 || !한.스캔) ? fetch(raw(k + "/hp/스캐너.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(한.스캔)
+      ]);
+    }).then(function (x) { 한.상태 = x[0]; 한.스캔 = x[1]; 한그리기(); });
+  }
+  function 한판판(d, 옛주소) {
+    if (한.판 === d && d.dataset.on === "1") { 한읽기(false); return; }
+    한.판 = d; d.dataset.on = "1";
+    d.innerHTML = '<div class="os-empty">한판 상태 불러오는 중…</div>';
+    한읽기(true);
+    if (!한.돎) 한.돎 = setInterval(function () {
+      var a = document.activeElement;
+      if (한.판 && !한.판.hidden && !(a && 한.판.contains(a) && /INPUT|TEXTAREA/.test(a.tagName))) 한읽기(false);   // 치는 중엔 다시 그리지 않음
+    }, 120000);
+  }
+
   window.HW숏츠 = {
+    한판: 한판판,
     열쇠: 열쇠,
     스캐너: function (판칸) {
       스캔.판 = 판칸;

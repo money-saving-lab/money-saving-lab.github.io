@@ -60,14 +60,22 @@
   function 폴() {
     if (S.폴중) return Promise.resolve();
     S.폴중 = true;
-    return fetch("https://ntfy.sh/" + H.상태통로 + "/json?poll=1&since=12h", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
+    // 12/22 밤 소식은 두 곳에서 읽어 새 것을 씀 = ① ntfy 상태 통로 ② 구글 다리 「읽기」(ntfy 하루 한도에 걸려도 이어짐)
+    var 엔 = fetch("https://ntfy.sh/" + H.상태통로 + "/json?poll=1&since=12h", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
       var 끝 = null;
       txt.split(String.fromCharCode(10)).forEach(function (l) { try { var j = JSON.parse(l); if (j.event === "message" && j.message) 끝 = j; } catch (e) {} });
-      if (!끝) { S.소 = S.소 || {}; S.없음 = true; return; }
-      return (끝.attachment && 끝.attachment.url ? fetch(끝.attachment.url).then(function (r) { return r.text(); }) : Promise.resolve(끝.message)).then(function (글) {
-        var s = JSON.parse(글); s._받은 = 끝.time; S.소 = s; S.없음 = false;
-        try { if (s.채널 && s.채널.length) localStorage.setItem("hw_om2_list", JSON.stringify(s.채널)); } catch (e) {}
-      });
+      if (!끝) return null;
+      return (끝.attachment && 끝.attachment.url ? fetch(끝.attachment.url).then(function (r) { return r.text(); }) : Promise.resolve(끝.message)).then(function (글) { var s = JSON.parse(글); s._받은 = 끝.time; return s; });
+    }).catch(function () { return null; });
+    var 구 = (H.다리 && H.다리.주소 ? fetch(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + H.상태통로).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.m) return null; var s = JSON.parse(j.m); s._받은 = Math.floor((j.w || 0) / 1000); return s;
+    }) : Promise.resolve(null)).catch(function () { return null; });
+    return Promise.all([엔, 구]).then(function (둘) {
+      var s = null;
+      둘.forEach(function (x) { if (x && (!s || String(x.때 || "") > String(s.때 || "") || (String(x.때 || "") === String(s.때 || "") && (x._받은 || 0) > (s._받은 || 0)))) s = x; });
+      if (!s) { S.소 = S.소 || {}; S.없음 = true; return; }
+      S.소 = s; S.없음 = false;
+      try { if (s.채널 && s.채널.length) localStorage.setItem("hw_om2_list", JSON.stringify(s.채널)); } catch (e) {}
     }).catch(function () {}).then(function () { S.폴중 = false; 답맞추기(); 새로(); });
   }
   function 답맞추기() {

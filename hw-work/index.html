@@ -396,8 +396,7 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
         var 꺼진 = 고른칸.filter(function (x) { return !x.자동; }).map(function (x) { return x.이름; });
         var 켜진 = 고른칸.filter(function (x) { return x.자동; }).map(function (x) { return x.이름; });
         function 이름글(목록) { return 목록.length === 1 ? 목록[0] : 목록.length + "채널"; }
-        var 만 = 큰단추("🎬 " + 이름글(고른) + " · 만들기(" + (고른.length === 1 ? "한 편" : "채널마다 한 편") + ")", function () { 보내기(고른, "만들기", 만); });
-        단추들.push(만);
+        // 12/22 사장님 「끝판k만들기도 빼줘」 = 「🎬 <채널> · 만들기」 큰 단추 뺌(자동 켜기·끄기만 · 쪽지 「만들기」 는 일꾼 쪽에 그대로)
         if (꺼진.length) { var 자 = 큰단추("▶ " + 이름글(꺼진) + " · 자동 켜기 (" + (꺼진.length === 1 ? "" : "채널마다 ") + "매일 1편)", function () { 보내기(꺼진, "자동켜기", 자); }); 단추들.push(자); }
         if (켜진.length) { var 끔 = 큰단추("⏸ " + 이름글(켜진) + " · 자동 끄기", function () { 보내기(켜진, "자동끄기", 끔); }); 단추들.push(끔); }
         단추들.slice(1).forEach(function (b) { b.style.background = "#24242c"; b.style.color = "var(--gold2)"; b.style.border = "1px solid var(--gold)"; });

@@ -98,8 +98,8 @@
       .then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("").slice(0, 32); });
   }
   // 명령(c, a, 이름표, 뒤) → 띠에 「보냄 → 닿는 중 → 됨/안 됨」 · 뒤(답) = 답이 왔을 때 부름
-  function 명령(c, a, 이름표, 뒤) {
-    var 띠 = { n: "", c: c, 이름: 이름표 || c, 상: "보냄", 글: "구글 다리로 보내는 중…", 때: Date.now() };
+  function 명령(c, a, 이름표, 뒤, 조용히) {
+    var 띠 = { n: "", c: c, 이름: 이름표 || c, 상: "보냄", 글: "구글 다리로 보내는 중…", 때: Date.now(), 숨김: !!조용히 };
     for (var i = 0; i < 12; i++) 띠.n += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)];
     if (!S.통로 || !S.열쇠) { 띠.상 = "안됨"; 띠.글 = "아직 한판 통로가 없어요 — PC 가 다음 차례(10분 안)에 실어요"; S.띠.unshift(띠); 띠그리기(); return Promise.resolve(null); }
     var 글 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: 띠.n, c: c, a: a || {} });
@@ -113,7 +113,7 @@
   }
   function 하기(길, 몸, 이름표, 뒤) { return 명령("하기", { 길: 길, 몸: 몸 || {} }, 이름표, 뒤); }
   // 보기(길, 이름표) → 한판 서버 읽기 길의 답(json) · 「보기」 명령 → 답 → cp 가지 hp/v/<n>.json
-  function 보기(길, 이름표) {                       // 길 = "/api/…" 또는 {길:"파일", id, 파일}(편 폴더의 글 파일)
+  function 보기(길, 이름표, 조용히) {                       // 길 = "/api/…" 또는 {길:"파일", id, 파일}(편 폴더의 글 파일)
     return new Promise(function (풀, 못) {
       명령("보기", typeof 길 === "string" ? { 길: 길 } : 길, 이름표 || "가져오기", function (답) {
         if (!답 || !답.됨) return 못(new Error((답 && 답.글) || "못 가져옴"));
@@ -123,7 +123,7 @@
             if (++번 > 24) return 못(new Error("가져온 것을 폰에 싣지 못했어요 — 다시 눌러 주세요")); setTimeout(받기, 번 < 4 ? 3000 : 6000);
           });
         })();
-      }).then(function (n) { if (!n) 못(new Error("못 보냄")); });
+      }, 조용히).then(function (n) { if (!n) 못(new Error("못 보냄")); });
     });
   }
   // 12/23 = 시간 제한 붙인 fetch(폰에서 응답 없는 연결이 영영 매달려 다음 읽기까지 막던 것)
@@ -153,7 +153,7 @@
   function 띠그리기() {
     var t = S.판 && S.판.querySelector(".hp-toast"); if (!t) return;
     t.innerHTML = "";
-    S.띠.slice(0, 4).forEach(function (x) {
+    S.띠.filter(function (x) { return !x.숨김; }).slice(0, 4).forEach(function (x) {
       var d = el("div", "hp-ti " + (x.상 === "됨" ? "ok" : x.상 === "안됨" ? "no" : "wait"));
       d.appendChild(el("div", "ic", x.상 === "됨" ? "✅" : x.상 === "안됨" ? "❌" : "◌"));
       var m = el("div"); m.style.flex = "1"; m.style.minWidth = "0";
@@ -162,6 +162,26 @@
       var c = el("button", "x", "×"); c.type = "button"; c.onclick = function () { S.띠 = S.띠.filter(function (y) { return y !== x; }); 띠그리기(); }; d.appendChild(c);
       t.appendChild(d);
     });
+  }
+  // 12/23 기다림 줄 = 지난 초가 보이게(멈춘 것처럼 보이지 않게) · 90초 넘으면 까닭 안내
+  function 기다림줄(글, 작게) {
+    var d = el("div", 작게 ? "hp-s" : "hp-empty"), t0 = Date.now();
+    function 그() {
+      if (!d.isConnected && Date.now() - t0 > 1500) return clearInterval(돎);
+      var 초 = Math.round((Date.now() - t0) / 1000);
+      d.textContent = "⏳ " + 글 + " · " + 초 + "초째" + (초 > 90 ? " — 늦어지고 있어요. 컴퓨터의 한판이 꺼져 있거나 인터넷이 느릴 수 있어요" : " (보통 30초~1분)");
+    }
+    var 돎 = setInterval(그, 1000); 그(); return d;
+  }
+  function 편기억(id, 값) {                           // 편 자세히 = 지난번 받은 것을 폰에 기억(다시 열면 바로 보임 · 최근 12편)
+    try {
+      var 모 = JSON.parse(localStorage.getItem("hw_hp_ep") || "{}");
+      if (값 === undefined) return 모[id] ? 모[id].d : null;
+      모[id] = { d: 값, t: Date.now() };
+      var 키 = Object.keys(모).sort(function (a, b) { return 모[b].t - 모[a].t; }); 키.slice(12).forEach(function (k) { delete 모[k]; });
+      localStorage.setItem("hw_hp_ep", JSON.stringify(모));
+    } catch (e) {}
+    return null;
   }
   function 기다리나() { return S.띠.some(function (x) { return x.상 === "닿는중"; }); }
 
@@ -312,7 +332,7 @@
   function 복사(글) { try { navigator.clipboard.writeText(글).then(function () { 알림띠("주소를 복사했어요"); }, function () { 알림띠(글); }); } catch (e) { 알림띠(글); } }
   function 쇼판가져오기(조용히) {
     if (S.쇼판중) return; S.쇼판중 = true; if (!조용히) 새로(true);
-    보기("/api/쇼츠판", "쇼츠 본부 목록").then(function (j) { S.쇼판중 = false; if (j && j.갈래) { S.쇼판 = j; try { localStorage.setItem("hw_hp_shorts", JSON.stringify({ 갈래: j.갈래, 소재길: j.소재길, 채굴: j.채굴, 장부: j.장부 })); } catch (e) {} } 새로(); 시트다시(); }, function () { S.쇼판중 = false; 새로(); });
+    보기("/api/쇼츠판", "쇼츠 본부 목록", 조용히).then(function (j) { S.쇼판중 = false; if (j && j.갈래) { S.쇼판 = j; try { localStorage.setItem("hw_hp_shorts", JSON.stringify({ 갈래: j.갈래, 소재길: j.소재길, 채굴: j.채굴, 장부: j.장부 })); } catch (e) {} } 새로(); 시트다시(); }, function () { S.쇼판중 = false; 새로(); });
   }
   function 만들기탭(b) {
     var m = S.만;
@@ -428,7 +448,7 @@
         ch.appendChild(k);
       });
       if (목.length) sh.appendChild(ch);
-      if (st.결과 && st.결과.기다림) sh.appendChild(el("div", "hp-empty", "결과를 가져오는 중 — 1~2분"));
+      if (st.결과 && st.결과.기다림) sh.appendChild(기다림줄("결과를 가져오는 중"));
       else if (st.결과) { if (!st.결과.줄.length) sh.appendChild(el("div", "hp-empty", "이 채굴에는 결과가 없어요")); 결과줄(sh, st.결과.줄); }
     });
   }
@@ -437,7 +457,7 @@
     if (갈래) st.갈래 = 갈래;
     function 가져오기() { st.판 = "기다림"; 시트다시(); 보기("/api/벤치판", "벤치 소재 판").then(function (j) { st.판 = j || {}; if (!st.갈래 && j && j.갈래 && j.갈래.length) st.갈래 = j.갈래[0]; 시트다시(); }, function (e) { st.판 = null; st.못 = e.message; 시트다시(); }); }
     시트("📚 벤치 채널·갈래 소재", function (sh) {
-      if (st.판 === "기다림") return sh.appendChild(el("div", "hp-empty", "한판에서 가져오는 중 — 1~2분"));
+      if (st.판 === "기다림") return sh.appendChild(기다림줄("한판에서 가져오는 중"));
       if (!st.판) { if (st.못) sh.appendChild(el("div", "hp-s", st.못)); return; }
       var 판 = st.판, 결들 = [];
       (판.채널 || []).forEach(function (c) { if (결들.indexOf(c.결) < 0) 결들.push(c.결); });
@@ -468,7 +488,7 @@
         ch.appendChild(k);
       });
       if (목.length) sh.appendChild(ch);
-      if (st.결과 && st.결과.기다림) sh.appendChild(el("div", "hp-empty", "결과를 가져오는 중 — 1~2분"));
+      if (st.결과 && st.결과.기다림) sh.appendChild(기다림줄("결과를 가져오는 중"));
       else if (st.결과) 결과줄(sh, st.결과.줄);
     });
     if (!st.판 || st.판 === null) 가져오기();
@@ -487,7 +507,7 @@
     시트(이름, function (sh) {
       if (g && g.상태 !== "굽기") sh.appendChild(카드("🔧 굽는 길 짓는 중", "PC 한판에서 이 갈래를 아직 다듬고 있어요. 소재 찾기·편 만들기까지는 되고, 굽기는 걸림이 날 수 있어요.", "hot"));
       var 판 = st.판 && st.판 !== "기다림" ? st.판 : null;
-      if (st.판 === "기다림") sh.appendChild(el("div", "hp-empty", "한판에서 가져오는 중 — 1~2분"));
+      if (st.판 === "기다림") sh.appendChild(기다림줄("한판에서 가져오는 중"));
       else if (!판) { if (st.못) sh.appendChild(el("div", "hp-s", st.못)); sh.appendChild(단추("📥 다시 가져오기", "go", 가져오기)); return; }
       if (!판) return;
       if (키 === "인물") {
@@ -693,8 +713,19 @@
       c.appendChild(줄(단추("⏸ 멈춤", "sm red", function () { 두번(this, function () { 명령("대기실", { id: 도는.id, 동작: "멈춤" }, "굽기 멈춤"); }); })));
       b.appendChild(c);
     } else b.appendChild(카드("지금 굽는 편이 없어요", 상.도는편 ? "만드는 중: " + (상.도는편.이름 || 상.도는편.id || "") : "「만들기」 나 「소재」 에서 시작해 보세요"));
-    var 작업 = (상.편들 || []).filter(function (p) { return !p.다됨; }).slice(0, 6);
+    var 모든작업 = (상.편들 || []).filter(function (p) { return !p.다됨; });
+    var 묵음 = function (p) {                        // 「12-15 00:50」 꼴 · 사흘 넘게 그대로면 오래 멈춘 편
+      var m = String(p.때 || "").match(/(\d\d)-(\d\d) (\d\d):(\d\d)$/); if (!m) return false;
+      var 지 = new Date(), t = new Date(지.getFullYear(), +m[1] - 1, +m[2], +m[3], +m[4]); if (t > 지) t.setFullYear(지.getFullYear() - 1);
+      return 지 - t > 3 * 86400000;
+    };
+    var 작업 = 모든작업.filter(function (p) { return !묵음(p); }).slice(0, 8), 옛작업 = 모든작업.filter(묵음);
     if (작업.length) { b.appendChild(el("div", "hp-sec", "만드는 중인 편")); 작업.forEach(function (p) { b.appendChild(편카드(p)); }); }
+    if (옛작업.length) {
+      b.appendChild(el("div", "hp-sec", "오래 멈춘 편 ")); b.lastChild.appendChild(el("i", "", 옛작업.length + "개 · 사흘 넘게 그대로"));
+      if (S.옛편보기) 옛작업.slice(0, 20).forEach(function (p) { b.appendChild(편카드(p)); });
+      b.appendChild(단추(S.옛편보기 ? "접기" : "오래 멈춘 편 " + 옛작업.length + "개 보기", "sm", function () { S.옛편보기 = !S.옛편보기; 새로(true); }));
+    }
     var 대기 = 줄들.filter(function (x) { return x !== 도는; });
     b.appendChild(el("div", "hp-sec", "굽기 대기 줄 ")); b.lastChild.appendChild(el("i", "", 대기.length + "개 · 위에서부터 차례로"));
     if (!대기.length) b.appendChild(el("div", "hp-empty", "기다리는 편이 없어요"));
@@ -741,11 +772,19 @@
   var 단계들 = ["분석", "대본", "목소리", "장면", "굽기", "완성"];
   function 편시트(p) {
     var st = S.편상세[p.id] = S.편상세[p.id] || { d: null, 도구: "", 제목: "", 장: "", 카: { 코드: "whyko", 꼴: "까", 제목: "", 이름: "" }, 말: "", 다시: "대본" };
-    function 가져오기() { st.d = "기다림"; 시트다시(); 보기("/api/편?id=" + p.id, "편 자세히 가져오기").then(function (j) { st.d = j || {}; 시트다시(); }, function (e) { st.d = null; st.못 = e.message; 시트다시(); }); }
+    function 가져오기() {
+      var 옛 = 편기억(p.id); st.못 = "";
+      if (옛) { st.d = 옛; st.새로중 = true; } else st.d = "기다림";
+      시트다시();
+      보기("/api/편?id=" + p.id, "편 자세히 가져오기", !!옛).then(function (j) { st.d = j || {}; st.새로중 = false; 편기억(p.id, st.d); if (!치는중()) 시트다시(); },
+        function (e) { st.새로중 = false; if (!옛) st.d = null; st.못 = e.message; if (!치는중()) 시트다시(); });
+    }
     시트(편이름(p), function (sh) {
       sh.appendChild(el("div", "hp-s", (p.모양 || "") + " · " + (p.때 || "") + (p.다됨 ? " · ✅ 완성" : "")));
       var d = st.d && st.d !== "기다림" ? st.d : null;
-      if (st.d === "기다림") sh.appendChild(el("div", "hp-empty", "한판에서 가져오는 중 — 1~2분"));
+      if (d && st.새로중) sh.appendChild(기다림줄("지난번 내용이에요 · 새 내용 받는 중", true));
+      if (d && !st.새로중 && st.못) sh.appendChild(el("div", "hp-s", "⚠ 새 내용을 못 받았어요(지난번 내용) — " + st.못));
+      if (st.d === "기다림") sh.appendChild(기다림줄("한판에서 가져오는 중"));
       else if (!d) { if (st.못) sh.appendChild(el("div", "hp-s", st.못)); var g = 단추("📥 진행 단계·기다리는 것 가져오기", "go", 가져오기); g.style.margin = "12px 0"; sh.appendChild(g); }
       else {
         var sp = el("div", "hp-step");
@@ -778,7 +817,7 @@
           st.파일 = f; st.글 = "기다림"; 시트다시();
           보기({ 길: "파일", id: p.id, 파일: f }, "대본 가져오기").then(function (j) { st.글 = (j && j.글) || "(빈 글)"; 시트다시(); }, function (e) { st.글 = "못 가져왔어요: " + e.message; 시트다시(); });
         }; fc.appendChild(cc); }); c2.appendChild(fc);
-        if (st.글 === "기다림") c2.appendChild(el("div", "hp-empty", "한판에서 가져오는 중 — 1~2분"));
+        if (st.글 === "기다림") c2.appendChild(기다림줄("한판에서 가져오는 중"));
         else if (st.글) { var pre = el("div", "hp-pre", st.글); pre.style.maxHeight = "60vh"; c2.appendChild(pre); }
       } else if (st.도구 === "취향") {
         c2.appendChild(el("div", "hp-s", "이 편이 어땠는지 남기면 다음 편에 반영돼요.")); c2.appendChild(입력("한마디 (예: 도입이 느려요)", st.평말, function (v) { st.평말 = v; }, "area"));
@@ -857,7 +896,7 @@
         nc.appendChild(단추("🎨 스타일 짓기 시작", "go", function () { if (!링크인가(st.새.주소) || !st.새.이름.trim()) return 알림띠("채널 주소와 이름을 넣어 주세요"); 하기("/api/스타일새", { 주소: st.새.주소.trim(), 컨셉: st.새.컨셉.slice(0, 120), 이름: st.새.이름.trim(), 모양: st.새.모양 }, "스타일 짓기"); }));
         sh.appendChild(nc);
       }
-      if (st.j === "기다림") return void sh.appendChild(el("div", "hp-empty", "한판에서 가져오는 중 — 1~2분"));
+      if (st.j === "기다림") return void sh.appendChild(기다림줄("한판에서 가져오는 중"));
       if (!st.j) { if (st.못) sh.appendChild(el("div", "hp-s", st.못)); return void sh.appendChild(단추("📥 가져오기", "go", 가져오기)); }
       var 목 = Array.isArray(st.j) ? st.j : (st.j.목록 || st.j.편 || []);
       if (!목.length) sh.appendChild(el("div", "hp-empty", "비어 있어요"));

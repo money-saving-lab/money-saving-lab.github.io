@@ -21,7 +21,7 @@
 :root{--bg:#000;--navy:#0c1330;--gold:#F2BE48;--gold2:#FFDE8C;--text:#f3efe6;--muted:#8f93a0;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior-y:contain}
 body{background:var(--bg);color:var(--text);font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;word-break:keep-all;
   background-image:radial-gradient(520px 420px at 50% 38%,rgba(242,190,72,.16),transparent 70%)}
 main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))}
@@ -506,6 +506,25 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
         if (!하나) 메인줄();
       });
     }
+    // 12/23 사장님 「폰 뒤로가기 누르면 앱 꺼지고 · 밑으로 하면 계속 새로고침」 = 뒤로가기는 열린 창 → 첫 탭 순으로 닫고 · 더 닫을 것이 없을 때 두 번 눌러야 앱이 닫힘
+    (function () {
+      var 끝때 = 0, 알 = null;
+      function 지킴() { try { history.pushState({ hw: 1 }, "", location.href); } catch (e) {} }
+      function 알림(글) {
+        if (알) 알.remove();
+        알 = document.createElement("div"); 알.textContent = 글;
+        알.setAttribute("style", "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:99;padding:10px 16px;border-radius:14px;background:rgba(20,22,34,.96);border:1px solid rgba(242,190,72,.5);color:#fff;font-size:14px;font-weight:700;white-space:nowrap");
+        document.body.appendChild(알); var 이 = 알; setTimeout(function () { 이.remove(); }, 2300);
+      }
+      지킴();
+      window.addEventListener("popstate", function () {
+        var 닫음 = false;
+        try { 닫음 = !!(window.HW한판폰 && HW한판폰.뒤로 && HW한판폰.뒤로()); } catch (e) {}
+        if (닫음) return 지킴();
+        if (Date.now() - 끝때 < 2500) { try { history.back(); } catch (e) {} return; }
+        끝때 = Date.now(); 지킴(); 알림("뒤로가기를 한 번 더 누르면 닫혀요");
+      });
+    })();
     document.getElementById("osr").onclick = 불러;
     var 메인폰 = false; try { 메인폰 = !!localStorage.getItem("hw_os_main"); } catch (e) {}
     if (메인폰 || !HW숏츠.열쇠()) 메인줄(); else os.hidden = false;          // 메인폰 = 해외쇼츠부터 · 채널 폰 = 숏츠 목록부터

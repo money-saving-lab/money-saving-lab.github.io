@@ -493,7 +493,27 @@
         sh.appendChild(줄(고름(나, st.말, function (v) { st.말 = v; }), 고름([["1", "1편"], ["2", "2편"], ["3", "3편"]], st.개수 || "1", function (v) { st.개수 = v; })));
         sh.appendChild(단추(판.도는중 ? "⏳ 찾는 중…" : "🔎 기사 찾아 소재 만들기", "go", function () { 하기("/api/감동소재", { 말: st.말, 개수: +(st.개수 || 1) }, "감동 기사 찾기"); }));
       }
-      if (키 === "쇼핑") sh.appendChild(el("div", "hp-s", "새 편은 PC 쇼핑 폴더에 폴더 하나 + 소재.json + 재료를 넣어야 생겨요(폰에서는 만든 편 굽기만)."));
+      if (키 === "쇼핑") {                          // 12/23 한판 「/api/쇼핑편」 {링크, 상품, 상품명, 상세} = 폰에서 새 편 시작 · 영상은 PC 가 뒤에서 받음(1~3분)
+        st.링 = st.링 || ""; st.상품 = st.상품 || ""; st.상품명 = st.상품명 || ""; st.상세 = st.상세 || "";
+        sh.appendChild(el("div", "hp-lbl", "① 새 쇼핑 편 만들기 — 상품 「영상」 링크 (틱톡·더우인·샤오훙수·유튜브 · 여섯 개까지 · 한 줄에 하나)"));
+        var 링 = 입력("영상 링크 붙여넣기 (쿠팡·아마존 상품 주소는 영상이 아니라 안 돼요)", st.링, function (v) { st.링 = v; }, "area"); sh.appendChild(링);
+        sh.appendChild(줄(단추("📋 붙여넣기(덧붙임)", "sm", function () { if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (x) { if (x) { st.링 = (st.링 ? st.링.trim() + String.fromCharCode(10) : "") + x.trim(); 링.value = st.링; } }, function () { 알림띠("칸을 길게 눌러 붙여 주세요"); }); else 알림띠("칸을 길게 눌러 붙여 주세요"); }), 단추("지우기", "sm", function () { st.링 = ""; 링.value = ""; })));
+        sh.appendChild(el("div", "hp-lbl", "상품 이름 (꼭 · 흔히 부르는 이름 · 예: 채칼)")); sh.appendChild(입력("예: 채칼", st.상품, function (v) { st.상품 = v; }));
+        sh.appendChild(el("div", "hp-lbl", "브랜드·모델 이름 (없어도 됨 · 유튜브 상품 태그 이름)")); sh.appendChild(입력("없으면 비워 두세요", st.상품명, function (v) { st.상품명 = v; }));
+        sh.appendChild(el("div", "hp-lbl", "상세페이지 글 (없어도 됨 · 넣으면 값·구성 숫자를 대본에 씀)")); sh.appendChild(입력("상세페이지 글을 붙여넣기 — 안 넣으면 숫자 없는 대본", st.상세, function (v) { st.상세 = v; }, "area"));
+        var 새 = 단추("🛒 새 쇼핑 편 만들기", "go", function () {
+          var 줄들 = st.링.split(/\s+/).filter(function (x) { return /^https?:\/\//i.test(x); });
+          if (!줄들.length) return 알림띠("상품 영상 링크를 먼저 넣어 주세요");
+          if (줄들.length > 6) return 알림띠("링크는 여섯 개까지예요 (지금 " + 줄들.length + "개)");
+          if (줄들.some(function (x) { return /coupang\.com|amazon\.|amzn\.to|smartstore\.naver|shopping\.naver/i.test(x); })) return 알림띠("쿠팡·아마존·네이버 상품 주소는 영상이 아니에요 — 영상 링크를 넣어 주세요");
+          if (!st.상품.trim() && !st.상품명.trim()) return 알림띠("상품 이름을 적어 주세요 (예: 채칼)");
+          하기("/api/쇼핑편", { 링크: 줄들.join(String.fromCharCode(10)), 상품: st.상품.trim(), 상품명: st.상품명.trim(), 상세: st.상세.trim() }, "새 쇼핑 편 만들기", function (답) {
+            if (답 && 답.됨) { st.링 = ""; st.상품 = ""; st.상품명 = ""; st.상세 = ""; 알림띠("편을 만들었어요 — 영상 받는 중(1~3분) · 잠시 뒤 목록을 다시 가져오세요"); setTimeout(가져오기, 75000); }
+          });
+        });
+        새.style.marginTop = "10px"; sh.appendChild(새);
+        sh.appendChild(el("div", "hp-p", "지금 쇼핑 굽기는 한국어 · 유튜브 쇼핑 태그 채널용이에요(아마존용 영어·일본어 대본은 아직 없어요)."));
+      }
       if (키 === "영드") {
         var 영 = (판.나라 || []).map(function (n) { return [n.이름, n.이름 + " (" + n.말 + ")"]; });
         if (영.length && !영.some(function (x) { return x[0] === st.나라; })) st.나라 = 영[0][0];
@@ -518,9 +538,11 @@
         if (키 === "인물") { var 빔 = (p.권리빔 || 0) + (p.확인전 || 0); c = 카드(p.인물 || p.폴더, (p.때 || "") + " · 기사 " + (p.기사 || 0) + " · 사진 " + (p.사진 || 0) + (빔 ? " · ⚠ 권리 빈 칸 " + (p.권리빔 || 0) + " · 인물확인 전 " + (p.확인전 || 0) : " · 권리·인물확인 ✓") + (p.완성 ? " · 완성 ✓" : "") + 대); c.appendChild(넣기(sh, p, { 폴더: p.폴더 }, 빔)); }
         else if (키 === "감동") { c = 카드((p.나라 || "") + " · " + (p.제목 || p.폴더), (p.때 || "") + " · " + (p.매체 || "") + " · 사진 " + (p.사진 || 0) + (p.대본 ? " · 대본 ✓" : "") + (p.완성 ? " · 완성 ✓" : "") + (p.판정 ? " · 판정 " + p.판정 : "") + 대); c.appendChild(넣기(sh, p, { 폴더: p.폴더 })); }
         else if (키 === "쇼핑") {
-          var 고 = { v: "" }; c = 카드((p.상품 || p.폴더) + (p.상품명 ? " · " + p.상품명 : ""), (p.때 || "") + " · 재료 " + (p.재료 || 0) + (p.수창 ? "" : " · ⚠ 수창 false") + (p.대본수 ? " · 대본 " + p.대본수 + "개" : "") + (p.완성 ? " · 완성 ✓" : "") + 대);
+          var 고 = { v: "" }; c = 카드((p.상품 || p.폴더) + (p.상품명 ? " · " + p.상품명 : ""), (p.때 || "") + " · 재료 " + (p.재료 || 0) + (p.받기 && p.받기.상태 ? " · 영상 " + p.받기.상태 + (p.받기.모두 ? " " + (p.받기.받음 || 0) + "/" + p.받기.모두 : "") : "") + (p.수창 ? "" : " · ⚠ 수창 false") + (p.대본수 ? " · 대본 " + p.대본수 + "개" : "") + (p.완성 ? " · 완성 ✓" : "") + 대);
           if (p.대본수) { var 옵 = [["", "추천 대본"]]; for (var i = 1; i <= p.대본수; i++) 옵.push([String(i), i + "번 대본"]); c.appendChild(고름(옵, "", function (v) { 고.v = v; })); }
-          var 몸 = { 폴더: p.폴더, 대본: null }; var rr = 넣기(sh, p, 몸); rr.addEventListener("click", function () { 몸.대본 = 고.v ? +고.v : null; }, true); c.appendChild(rr);
+          ((p.받기 && p.받기.못받음) || []).slice(0, 6).forEach(function (f) { c.appendChild(el("div", "hp-s", "⚠ 못 받음: " + String(f.주소 || "").slice(0, 60) + (f.까닭 ? " — " + f.까닭 : ""))); });
+          if (p.받기 && p.받기.상태 && p.받기.상태 !== "끝") c.appendChild(el("div", "hp-s", p.받기.상태 === "받는 중" ? "⏳ 영상을 받는 중이에요 — 다 받으면 굽기 단추가 나와요(목록 다시 가져오기)" : "⛔ 영상을 못 받아서 굽기를 넣을 수 없어요 — 다른 링크로 새 편을 만들어 주세요"));
+          else { var 몸 = { 폴더: p.폴더, 대본: null }; var rr = 넣기(sh, p, 몸); rr.addEventListener("click", function () { 몸.대본 = 고.v ? +고.v : null; }, true); c.appendChild(rr); }
         }
         else if (키 === "영드") {
           c = 카드((p.나라 || "") + " · " + (p.작품 || p.폴더) + (p.연도 ? " (" + p.연도 + ")" : ""), (p.때 || "") + (p.원본 ? " · 원본 ✓" : " · ⚠ 원본.mp4 없음") + (p.장면 ? " · 장면 ✓" : "") + (p.편집안 ? " · 짜기 ✓" : "") + (p.길이 ? " · " + p.길이 + "초 " + (p.통과 ? "✅" : "⛔ " + (p.걸림 || []).join(" / ")) : "") + 대);

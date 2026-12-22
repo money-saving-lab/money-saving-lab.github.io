@@ -139,7 +139,7 @@
         .then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.됨); }, function () { return false; });
     } catch (e) { return Promise.resolve(false); }
   }
-  window.HW신호다리 = 다리;
+  window.HW신호다리 = 다리; 다리.주소 = 다리주소;   // 12/22 OM2폰.js 가 소식을 구글 다리에서도 읽음(?act=읽기)
   // 11/24 사장님 「채널폰 업로드 끝나면 폰 화면에서 삭제」 = 이 폰에서 바로 숨김 + ntfy 「del <id>」 → PC 채널폰.py 가 10분 안에 드라이브 영상·글 휴지통 + 목록에서 뺌
   function 지웠나(id) { return 기억("hw_os_del_" + id) === "1" || !!(편표[id] && 편표[id]._지움); }
   // 12/19 confirm 창은 앱(칸 두 겹) 안에서 안 뜨는 폰이 있어 「두 번 누르기」 로 · 신호가 닿은 뒤에만 숨김 · 못 닿으면 다시 누르게

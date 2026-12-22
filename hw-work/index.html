@@ -120,6 +120,7 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
 <a class="float" id="float" href="#" target="_blank" rel="noopener" hidden>↗ 새 창</a>
 <button class="tab" id="tab" type="button" hidden>🎛 한판·OM2</button>
 <script src="한판폰.js"></script>
+<script src="OM2폰.js"></script>
 <script src="숏츠.js"></script>
 <script>
 (function () {
@@ -319,6 +320,8 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     }
     function OM2판() {
       var d = 지식틀("OM2");
+      // 12/22 새 판 = OM2폰.js(노트북 OM2 도우미 표 · 탭 넷 · 알림 띠) · 아래 옛 화면은 새 파일을 못 받았을 때만
+      if (window.HWOM2폰) { window.HWOM2폰.열기(d, { 받기열쇠: OM2열쇠, 다리: window.HW신호다리, 보냄통로: OM2_보냄.replace("https://ntfy.sh/", ""), 상태통로: OM2_상태.replace("https://ntfy.sh/", "").split("/")[0] }); return; }
       d.innerHTML = "";
       var c = document.createElement("div"); c.className = "os-card"; c.style.margin = "14px";
       function 줄(태그, 반, 글) { var e = document.createElement(태그); if (반) e.className = 반; if (글 != null) e.textContent = 글; c.appendChild(e); return e; }

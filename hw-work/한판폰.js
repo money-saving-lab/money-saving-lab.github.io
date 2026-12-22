@@ -174,9 +174,17 @@
   function 폴() {
     if (!S.상태통로 || S.폴중) { 답맞추기(); 새로(); return Promise.resolve(); }
     S.폴중 = true;
-    return fetch("https://ntfy.sh/" + S.상태통로 + "/json?poll=1&since=2h", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
-      var 끝 = null, 답들 = [];
+    // 12/22 밤 = 짧은 상태를 두 곳에서 읽어 새 것 · ① ntfy 「hs」 ② 구글 다리 「읽기」(PC 채널폰.한판싣기 가 적음 · ntfy 하루 한도에 걸려도 답이 닿게)
+    var 구 = (H.다리 && H.다리.주소 && window.crypto && crypto.subtle) ? crypto.subtle.digest("SHA-256", new TextEncoder().encode(S.상태통로)).then(function (b) {
+      var x = Array.prototype.map.call(new Uint8Array(b), function (v) { return ("0" + v.toString(16)).slice(-2); }).join("").slice(0, 16);
+      return fetch(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=hwhpst" + x).then(function (r) { return r.json(); }).then(function (j) { return j && j.m ? JSON.parse(j.m) : null; });
+    }).catch(function () { return null; }) : Promise.resolve(null);
+    var 엔 = fetch("https://ntfy.sh/" + S.상태통로 + "/json?poll=1&since=2h", { cache: "no-store" }).then(function (r) { return r.text(); }).catch(function () { return ""; });
+    return Promise.all([엔, 구]).then(function (둘) {
+      var t = 둘[0] || "", 끝 = null, 답들 = [];
       t.split(String.fromCharCode(10)).forEach(function (l) { try { var j = JSON.parse(l); if (j.message && j.message.indexOf("hs ") === 0) { 끝 = JSON.parse(j.message.slice(3)); (끝.답 || []).forEach(function (x) { 답들.push(x); }); } } catch (e) {} });
+      if (끝 && /^\d\d-\d\d /.test(String(끝.때 || ""))) 끝.때 = new Date().getFullYear() + "-" + 끝.때;
+      if (둘[1]) { (둘[1].답 || []).forEach(function (x) { 답들.push(x); }); if (!끝 || String(둘[1].때 || "") > String(끝.때 || "")) 끝 = 둘[1]; }
       if (끝) {
         var 상 = S.상태 = S.상태 || {};
         if (/^\d\d-\d\d /.test(String(끝.때 || ""))) 끝.때 = new Date().getFullYear() + "-" + 끝.때;

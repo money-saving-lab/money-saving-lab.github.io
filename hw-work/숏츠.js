@@ -783,8 +783,8 @@
       return Promise.all([h.통로 ? 풀글(h.통로) : "", h.열쇠 ? 풀글(h.열쇠) : ""]).then(function (x) { 한.통로 = x[0]; 한.열쇠 = x[1]; }, function () {});
     }).catch(function () {}).then(function () {
       return Promise.all([
-        fetch(raw(k + "/hp/상태.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-        (강제 || !한.스캔) ? fetch(raw(k + "/hp/스캐너.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(한.스캔)
+        fetch(raw(k + "/hp/state.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+        (강제 || !한.스캔) ? fetch(raw(k + "/hp/scan.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(한.스캔)
       ]);
     }).then(function (x) { 한.상태 = x[0]; 한.스캔 = x[1]; 한그리기(); });
   }

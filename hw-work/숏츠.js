@@ -452,6 +452,77 @@
     return s;
   }
 
+  // ── 12/22 사장님(한판 방 전달) 「폰에서 채널 추가 · 만들면 바로 전용 폰 카드 링크」 ──
+  //   신호 「addch {r,이름,꼴,갈래,곳들}」 → 다리 → ntfy(추가통로) → PC 채널폰.py(10분마다)가 코드·열쇠를 만들고 all.json 「새채널」 에 감싼 주소
+  var 메인키 = "", 추가기다림 = null;
+  function 추가대기(v) { if (v === undefined) { try { return JSON.parse(기억("hw_addch") || "[]"); } catch (e) { return []; } } 기억("hw_addch", JSON.stringify(v)); }
+  function 새채널줄(x, 칸) {
+    var c = el("div", "os-card");
+    c.appendChild(el("div", "os-chname", "✅ " + x.이름 + " (" + (x.꼴 || "쇼츠") + ")"));
+    c.appendChild(el("div", "os-sub", "만든 때 " + (x.때 || "") + " · 이 주소를 그 채널 폰에서 한 번 열면 그 채널 카드만 보여요"));
+    var m = el("div", "os-msg"), 복 = el("button", "os-btn", "🔗 전용 폰 카드 링크 복사"); 복.type = "button";
+    복.disabled = true; m.textContent = "링크 푸는 중…";
+    받기풀기(x.c).then(function (u) { 복.disabled = false; m.textContent = ""; 복.onclick = function () { 복사(u, m, 복); }; },
+      function () { m.textContent = "링크를 못 풀었어요 (메인 링크를 다시 열어 주세요)"; });
+    c.appendChild(복); c.appendChild(m); 칸.appendChild(c);
+  }
+  function 채널추가칸() {
+    var s = el("section", "os-ch"), h = el("div", "os-chhead");
+    h.appendChild(el("div", "os-chname", "＋ 채널 추가"));
+    s.appendChild(h);
+    var 열기 = el("button", "os-btn", "＋ 새 채널 만들기"); 열기.type = "button";
+    var 폼 = el("div"); 폼.style.display = "none";
+    function 칸(이름, 안내) { var w = el("div"); w.style.margin = "6px 0"; w.appendChild(el("div", "os-sub", 이름)); var i = el("input"); i.placeholder = 안내 || ""; i.style.cssText = "width:100%;box-sizing:border-box;padding:9px;border-radius:9px;border:1px solid #555;background:#111;color:#eee;font-size:15px"; w.appendChild(i); 폼.appendChild(w); return i; }
+    var 이름칸 = 칸("채널 이름", "예: 끝판K");
+    var 꼴 = "쇼츠", 꼴줄 = el("div"); 꼴줄.style.margin = "6px 0";
+    var 갈래칸;
+    function 꼴그리기() { 꼴줄.innerHTML = ""; ["쇼츠", "롱폼"].forEach(function (g) { 꼴줄.appendChild(칩(g, 꼴 === g, function () { 꼴 = g; 꼴그리기(); 갈래칸.parentNode.style.display = 꼴 === "쇼츠" ? "" : "none"; })); }); }
+    폼.appendChild(꼴줄);
+    갈래칸 = 칸("쇼츠 갈래(결)", "예: 쇼핑 쇼츠 · 감동 · 동물");
+    꼴그리기();
+    var 곳들 = ["유튜브"], 곳줄 = el("div"); 곳줄.style.margin = "6px 0";
+    function 곳그리기() { 곳줄.innerHTML = ""; 곳줄.appendChild(el("div", "os-sub", "올릴 곳")); ["유튜브", "인스타", "틱톡", "스레드", "페이스북"].forEach(function (g) { 곳줄.appendChild(칩(g, 곳들.indexOf(g) >= 0, function () { var i = 곳들.indexOf(g); if (i >= 0) 곳들.splice(i, 1); else 곳들.push(g); 곳그리기(); })); }); }
+    곳그리기(); 폼.appendChild(곳줄);
+    var 만들기 = el("button", "os-btn", "만들기"), m = el("div", "os-msg"); 만들기.type = "button";
+    만들기.onclick = function () {
+      var 이름 = (이름칸.value || "").trim();
+      if (!이름) { m.textContent = "채널 이름을 넣어 주세요"; return; }
+      if (!자료 || !자료.추가통로) { m.textContent = "아직 준비 중이에요 (PC 가 다음 차례에 통로를 만들어요 · 10분 뒤 다시)"; return; }
+      var r = ""; for (var i = 0; i < 10; i++) r += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)];
+      var 짐 = { r: r, 이름: 이름, 꼴: 꼴, 갈래: 꼴 === "쇼츠" ? (갈래칸.value || "").trim() : "", 곳들: 곳들.length ? 곳들 : ["유튜브"] };
+      만들기.disabled = true; m.textContent = "보내는 중…";
+      다리(자료.추가통로, "addch " + JSON.stringify(짐)).then(function (됨) {
+        만들기.disabled = false;
+        if (!됨) { m.textContent = "못 보냈어요 — 잠시 뒤 다시 눌러 주세요"; return; }
+        var 대 = 추가대기(); 대.push({ r: r, 이름: 이름, 때: Date.now() }); 추가대기(대);
+        이름칸.value = ""; 갈래칸.value = "";
+        m.textContent = "✓ 보냈어요 · PC 가 만들면 여기에 전용 링크가 떠요(보통 10분 안 · 화면을 켜 두면 저절로)";
+        기다리기();
+      });
+    };
+    폼.appendChild(만들기); 폼.appendChild(m);
+    열기.onclick = function () { 폼.style.display = 폼.style.display === "none" ? "" : "none"; };
+    s.appendChild(열기); s.appendChild(폼);
+    var 결 = el("div"), 대 = 추가대기(), 받은 = (자료 && 자료.새채널) || [];
+    대.forEach(function (x) { if (Date.now() - x.때 < 864e5 && !받은.some(function (y) { return y.r === x.r; })) 결.appendChild(el("div", "os-sub", "⏳ 「" + x.이름 + "」 만드는 중 · 보통 10분 안")); });
+    받은.slice().reverse().forEach(function (x) { 새채널줄(x, 결); });
+    s.appendChild(결);
+    return s;
+  }
+  function 기다리기() {
+    if (추가기다림 || !메인키) return;
+    var 번 = 0;
+    추가기다림 = setInterval(function () {
+      번++;
+      var 대 = 추가대기();
+      if (!대.length || 번 > 20) { clearInterval(추가기다림); 추가기다림 = null; return; }
+      fetch(raw(메인키 + "/all.json")).then(function (r) { return r.json(); }).then(function (d) {
+        var 받은 = d.새채널 || [], 남 = 대.filter(function (x) { return !받은.some(function (y) { return y.r === x.r; }) && Date.now() - x.때 < 864e5; });
+        if (남.length !== 대.length) { 추가대기(남); 자료.새채널 = 받은; 자료.추가통로 = d.추가통로 || 자료.추가통로; 다시(); }
+      }).catch(function () {});
+    }, 60000);
+  }
+
   var 자료 = null, 판 = null, 하나 = false, 보는꼴 = "숏츠";   // 12/3 사장님 「채널숏츠 옆에 채널롱폼 메뉴」 = 메인폰 아래 메뉴가 꼴로 나눔
   function 롱폼채널(ch) { return ch.꼴 === "롱폼" || (ch.편 || []).some(function (p) { return p.꼴 === "롱폼"; }); }
   function 다시() {
@@ -468,6 +539,7 @@
       판.appendChild(줄);
     }
     채널들.forEach(function (ch, i) { var s = 채널칸(ch, 하나); s.id = "os-ch-" + i; 판.appendChild(s); });
+    if (!하나) 판.appendChild(채널추가칸());               // 12/22 메인폰 맨 아래 「＋ 채널 추가」
     window.scrollTo(0, y);
   }
 
@@ -586,7 +658,7 @@
       판.innerHTML = '<div class="os-empty">불러오는 중…</div>';
       // 메인폰 열쇠면 all.json · 아니면 그 채널 list.json
       fetch(raw(k + "/all.json")).then(function (r) {
-        if (r.ok) return r.json().then(function (d) { 하나 = false; 메인으로(k); return d; });   // 모두 열쇠 = 이 폰은 메인으로 굳힘
+        if (r.ok) return r.json().then(function (d) { 하나 = false; 메인으로(k); 메인키 = k; setTimeout(기다리기, 0); return d; });   // 모두 열쇠 = 이 폰은 메인으로 굳힘
         return fetch(raw(k + "/list.json")).then(function (r2) { if (!r2.ok) throw new Error(r2.status); 하나 = true; return r2.json(); });
       }).then(function (d) {
         자료 = d;

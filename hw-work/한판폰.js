@@ -523,12 +523,13 @@
       }
       if (키 === "게시물") {
         sh.appendChild(el("div", "hp-lbl", "① 새 게시물 짓기 (그림 4~10장 · 1~3분)"));
-        sh.appendChild(나눔([["썰", "썰"], ["카드", "카드뉴스"], ["인물", "인물 스토리"]], st.갈래, function (v) { st.갈래 = v; 시트다시(); }));
+        sh.appendChild(나눔([["썰", "썰"], ["밸런스", "밸런스"], ["카드", "카드뉴스"], ["인물", "인물"]], st.갈래, function (v) { st.갈래 = v; 시트다시(); }));
         sh.appendChild(나눔([["ko", "한국어"], ["ja", "일본어"]], st.말 === "ja" ? "ja" : "ko", function (v) { st.말 = v; 시트다시(); }));
         sh.appendChild(입력("채널 이름 (마지막 장 카드)", st.채널, function (v) { st.채널 = v; }));
         if (st.갈래 === "인물") { var 인 = (판.인물편 || []).map(function (n) { return [n, n]; }); if (인.length && !인.some(function (x) { return x[0] === st.인물편; })) st.인물편 = 인[0][0]; sh.appendChild(인.length ? 고름(인, st.인물편, function (v) { st.인물편 = v; }) : el("div", "hp-s", "인물 이슈 편이 없어요 — 인물 이슈에서 먼저 모아 주세요")); }
-        else sh.appendChild(입력("주제 한 줄 (예: 명절 시어머니와 며느리)", st.주제, function (v) { st.주제 = v; }));
-        sh.appendChild(단추(판.도는중 ? "⏳ 짓는 중…" : "✍ 짓기", "go", function () { 하기("/api/게시물짓기", { 갈래: st.갈래, 말: st.말 === "ja" ? "ja" : "ko", 채널: st.채널.trim(), 주제: st.주제.trim(), 인물편: st.갈래 === "인물" ? st.인물편 : "" }, "게시물 짓기"); }));
+        else sh.appendChild(입력(st.갈래 === "밸런스" ? "주제 한 줄 (A vs B · 예: 평생 라면만 vs 평생 치킨만)" : "주제 한 줄 (예: 명절 시어머니와 며느리)", st.주제, function (v) { st.주제 = v; }));
+        if (st.갈래 === "밸런스") { sh.appendChild(el("div", "hp-lbl", "장 수 (A vs B 고르기 · 3~5장)")); sh.appendChild(나눔([["3", "3장"], ["4", "4장"], ["5", "5장"]], st.장 || "4", function (v) { st.장 = v; 시트다시(); })); }
+        sh.appendChild(단추(판.도는중 ? "⏳ 짓는 중…" : "✍ 짓기", "go", function () { if (st.갈래 !== "인물" && !st.주제.trim()) return 알림띠("주제를 한 줄 적어 주세요"); var 몸 = { 갈래: st.갈래, 말: st.말 === "ja" ? "ja" : "ko", 채널: st.채널.trim(), 주제: st.주제.trim(), 인물편: st.갈래 === "인물" ? st.인물편 : "" }; if (st.갈래 === "밸런스") 몸.장 = +(st.장 || 4); 하기("/api/게시물짓기", 몸, "게시물 짓기"); }));
       }
       sh.appendChild(el("div", "hp-sec", 키 === "게시물" ? "지은 게시물" : "편 → 굽기"));
       var 편 = 판.편 || [];

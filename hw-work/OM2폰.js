@@ -182,6 +182,10 @@
     b.appendChild(el("div", "hp-sec", "노트북에서 넣은 줄 ")); b.lastChild.appendChild(el("i", "", 노.length + "개 · 폰에서는 못 빼요"));
     if (!노.length) b.appendChild(el("div", "hp-empty", "없어요"));
     노.forEach(function (x, i) { b.appendChild(카드((i + 1) + ". " + (typeof x === "string" ? x : (x.이름 || "")))); });
+    var 답 = (s.답 || []).slice().reverse();               // 12/22 「됨」 띠는 12초 뒤 사라짐 → 노트북의 최근 답을 여기 남김
+    b.appendChild(el("div", "hp-sec", "노트북이 보낸 최근 답 ")); b.lastChild.appendChild(el("i", "", 답.length + "개"));
+    if (!답.length) b.appendChild(el("div", "hp-empty", "아직 없어요"));
+    답.forEach(function (x) { b.appendChild(카드((x.됨 ? "✅ " : "❌ ") + (x.글 || (x.됨 ? "됐어요" : "안 됐어요")), x.때 || "")); });
   }
 
   // ③ 다 된 것

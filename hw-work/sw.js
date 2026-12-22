@@ -1,6 +1,6 @@
 ﻿/* HW 작업실 껍데기 — 이 화면만 저장해 두어 인터넷이 없어도 앱이 열리고 「작업실 열기」 단추가 보이게.
    작업실(Apps Script) 쪽 요청은 건드리지 않는다. 화면을 고치면 V 숫자를 올린다. */
-var V = "hwwork-v54";   // 12/22 OM2 소식 첨부 읽기 · 하단 메뉴 「한판·OM2」 ·   // 12/22 한판 조종 새 판(한판폰.js · 탭 다섯) ·   // 12/22 짧은 상태 때 꼴 맞춤 ·   // 12/22 한판 짧은 상태 ntfy 1분 ·   // 12/22 한판 조종 2·3단계(제목·편다시·카드·예약·대화·설정) ·   // 12/22 한판 조종 보낸 말 남김   // 12/22 🌏 한판 = 한판 조종 화면(굽기·대기실·스캐너·답)
+var V = "hwwork-v55";   // 12/22 OM2 칸 새 판(OM2폰.js) ·   // 12/22 OM2 소식 첨부 읽기 · 하단 메뉴 「한판·OM2」 ·   // 12/22 한판 조종 새 판(한판폰.js · 탭 다섯) ·   // 12/22 짧은 상태 때 꼴 맞춤 ·   // 12/22 한판 짧은 상태 ntfy 1분 ·   // 12/22 한판 조종 2·3단계(제목·편다시·카드·예약·대화·설정) ·   // 12/22 한판 조종 보낸 말 남김   // 12/22 🌏 한판 = 한판 조종 화면(굽기·대기실·스캐너·답)
 // (v43)   // 12/22 메인폰 「＋ 채널 추가」(만들면 전용 폰 카드 링크)
 // (v42)   // 12/19 ntfy 가 폰 신호를 막음 → 앱스스크립트 다리로(올림·빼기·보고·OM2)
 // (v41)   // 12/19 올림 보고 단추 = 보고 뒤 같은 자리 되돌리기 ✗ · 신호 닿음 표시 · 지우기 두 번 누르기
@@ -27,7 +27,7 @@ var V = "hwwork-v54";   // 12/22 OM2 소식 첨부 읽기 · 하단 메뉴 「�
 // (v15)   // 11/23 복사 누름 느낌 · 올리고 보고하기
 // (v14)   // 11/22 🎬 첫 화면 숏츠(숏츠.js)
 // (v6)   // 11/15 🌏 해외쇼츠 탭 (v5: 10/1 사진 도우미(블로그 사진 복사·공유·저장) (v4: 공유 받기 share_target · v3: 앱 이름표 id 새로)
-var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./숏츠.js", "./한판폰.js"];
+var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./숏츠.js", "./한판폰.js", "./OM2폰.js"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

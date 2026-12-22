@@ -667,10 +667,12 @@
         var 서 = Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("").slice(0, 32);
         var 몸 = "hp " + 서 + " " + 글;
         if (몸.length > 400) { if (m) m.textContent = "글이 너무 길어요(400자 안) — 요청·대본을 줄여 주세요"; return false; }
-        if (m) m.textContent = "보내는 중…";
+        if (m) m.textContent = "보내는 중… (구글 다리 · 길면 1분 · 화면을 끄지 마세요)";
         return 다리(한.통로, 몸).then(function (됨) {
           if (됨) { var v = 한보낸(); v.push({ n: n, c: c, 때: Date.now(), 글: (a && (a.제목 || a.링크 || a.id)) || "" }); 한보낸(v); }
-          if (m) m.textContent = 됨 ? "✓ 보냈어요 · 한판에 닿기까지 1~2분 · 답은 아래 「보낸 명령」 에(화면 갱신은 최대 10분)" : "못 보냈어요 — 잠시 뒤 다시";
+          var 말 = 됨 ? "✓ 「" + c + "」 보냈어요 · 한판에 닿기까지 1~2분 · 답은 「③ 보낸 명령」 에(화면 갱신은 최대 10분)" : "「" + c + "」 못 보냈어요 — 잠시 뒤 다시";
+          if (m) m.textContent = 말;
+          한.말 = 말; if (됨 && m && !document.body.contains(m)) 한그리기();
           return 됨;
         });
       });
@@ -686,6 +688,7 @@
     var 상 = 한.상태 || {};
     var 머 = 한칸("🌏 한판 조종");
     머.appendChild(el("div", "os-sub", (상.한판켜짐 ? "🟢 한판 켜짐" : "⚪ 한판 꺼짐(또는 소식 없음)") + (상.때 ? " · 상태 " + 상.때 : "") + " · 누른 뒤 한판에 닿기까지 1~2분 · 이 화면 상태는 최대 10분 늦어요"));
+    if (한.말) 머.appendChild(el("div", "os-msg", 한.말));
     머.appendChild(한단("↻ 새로 읽기", function () { 한읽기(true); }));
     var 새m = el("div", "os-msg");
     머.appendChild(한단("📡 한판에 지금 상태 보내라고 하기", function () { 한명령("새로고침", {}, 새m); })); 머.appendChild(새m);

@@ -687,7 +687,7 @@
     var 안 = el("div"); 안.style.padding = "10px 12px 30px"; d.appendChild(안);
     var 상 = 한.상태 || {};
     var 머 = 한칸("🌏 한판 조종");
-    머.appendChild(el("div", "os-sub", (상.한판켜짐 ? "🟢 한판 켜짐" : "⚪ 한판 꺼짐(또는 소식 없음)") + (상.때 ? " · 상태 " + 상.때 : "") + " · 누른 뒤 한판에 닿기까지 1~2분 · 이 화면 상태는 최대 10분 늦어요"));
+    머.appendChild(el("div", "os-sub", (상.한판켜짐 ? "🟢 한판 켜짐" : "⚪ 한판 꺼짐(또는 소식 없음)") + (상.때 ? " · 상태 " + 상.때 : "") + " · 누른 뒤 한판에 닿기까지 1~2분 · " + (상.빠름 ? "굽기 줄·답은 1분마다 새로(편 목록·예약·설정은 최대 10분)" : "이 화면 상태는 최대 10분 늦어요")));
     if (한.말) 머.appendChild(el("div", "os-msg", 한.말));
     머.appendChild(한단("↻ 새로 읽기", function () { 한읽기(true); }));
     var 새m = el("div", "os-msg");
@@ -864,23 +864,42 @@
     var k = 열쇠(); if (!k) { 한.판.innerHTML = '<div class="os-empty">메인 링크로 연 폰에서만 보여요</div>'; return; }
     fetch(raw(k + "/all.json")).then(function (r) { return r.json(); }).then(function (a) {
       var h = a.한판 || {}; 한.모두 = a;
-      return Promise.all([h.통로 ? 풀글(h.통로) : "", h.열쇠 ? 풀글(h.열쇠) : ""]).then(function (x) { 한.통로 = x[0]; 한.열쇠 = x[1]; }, function () {});
+      return Promise.all([h.통로 ? 풀글(h.통로) : "", h.열쇠 ? 풀글(h.열쇠) : "", h.상태통로 ? 풀글(h.상태통로) : ""]).then(function (x) { 한.통로 = x[0]; 한.열쇠 = x[1]; 한.상태통로 = x[2]; }, function () {});
     }).catch(function () {}).then(function () {
       return Promise.all([
         fetch(raw(k + "/hp/state.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
         (강제 || !한.스캔) ? fetch(raw(k + "/hp/scan.json")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(한.스캔)
       ]);
-    }).then(function (x) { 한.상태 = x[0]; 한.스캔 = x[1]; 한그리기(); });
+    }).then(function (x) { 한.상태 = x[0]; 한.스캔 = x[1]; 한빠른(); });
+  }
+  // 12/22 한판 짧은 상태 = ntfy <상태통로> 마지막 「hs <json>」(1분마다 · 바뀔 때만 올라옴) → cp state.json(최대 10분 늦음) 위에 덮음
+  function 한빠른() {
+    if (!한.상태통로) { 한그리기(); return; }
+    fetch("https://ntfy.sh/" + 한.상태통로 + "/json?poll=1&since=4h", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      var 끝 = null;
+      t.split(String.fromCharCode(10)).forEach(function (l) { try { var j = JSON.parse(l); if (j.message && j.message.indexOf("hs ") === 0) 끝 = JSON.parse(j.message.slice(3)); } catch (e) {} });
+      if (끝) {
+        var 상 = 한.상태 = 한.상태 || {};
+        if (!상.때 || String(끝.때 || "") >= String(상.때)) {
+          상.한판켜짐 = !!끝.켜짐; 상.도는편 = 끝.도는편 || null; 상.때 = 끝.때 || 상.때;
+          if (끝.대기실) { var 옛 = {}; (상.대기실 || []).forEach(function (x) { 옛[x.id] = x; }); 상.대기실 = 끝.대기실.map(function (x) { var o = 옛[x.id] || {}; for (var k in x) o[k] = x[k]; return o; }); }
+          if (끝.답) { var 있 = {}; (상.답 || []).forEach(function (x) { 있[x.n] = x; }); 끝.답.forEach(function (x) { 있[x.n] = x; }); 상.답 = Object.keys(있).map(function (n) { return 있[n]; }); }
+          상.빠름 = true;
+        }
+      }
+    }).catch(function () {}).then(한그리기);
   }
   function 한판판(d, 옛주소) {
     if (한.판 === d && d.dataset.on === "1") { 한읽기(false); return; }
     한.판 = d; d.dataset.on = "1";
     d.innerHTML = '<div class="os-empty">한판 상태 불러오는 중…</div>';
     한읽기(true);
-    if (!한.돎) 한.돎 = setInterval(function () {
+    if (!한.돎) { 한.번 = 0; 한.돎 = setInterval(function () {
       var a = document.activeElement;
-      if (한.판 && !한.판.hidden && !(a && 한.판.contains(a) && /INPUT|TEXTAREA/.test(a.tagName))) 한읽기(false);   // 치는 중엔 다시 그리지 않음
-    }, 120000);
+      if (!(한.판 && !한.판.hidden) || (a && 한.판.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;   // 치는 중엔 다시 그리지 않음
+      한.번++;
+      if (한.번 % 5 === 0) 한읽기(false); else 한빠른();          // 1분마다 짧은 상태(ntfy) · 5분마다 전체(cp)
+    }, 60000); }
   }
 
   window.HW숏츠 = {

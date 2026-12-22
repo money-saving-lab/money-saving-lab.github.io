@@ -521,6 +521,8 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
         var 닫음 = false;
         try { 닫음 = !!(window.HW한판폰 && HW한판폰.뒤로 && HW한판폰.뒤로()); } catch (e) {}
         if (닫음) return 지킴();
+        var 지금탭 = ""; try { 지금탭 = sessionStorage.getItem("hw_main_tab") || ""; } catch (e) {}
+        if (줄 && 지금탭 && 지금탭 !== "해외쇼츠" && HW숏츠.열쇠()) { 보기("해외쇼츠"); return 지킴(); }      // 다른 칸에서는 첫 칸(한판·OM2)으로
         if (Date.now() - 끝때 < 2500) { try { history.back(); } catch (e) {} return; }
         끝때 = Date.now(); 지킴(); 알림("뒤로가기를 한 번 더 누르면 닫혀요");
       });

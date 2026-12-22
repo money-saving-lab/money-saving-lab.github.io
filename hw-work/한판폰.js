@@ -890,7 +890,7 @@
   function 멋() { if (!document.getElementById("hp-css")) { var st = el("style"); st.id = "hp-css"; st.textContent = CSS; document.head.appendChild(st); } }
   // 12/23 폰 뒤로가기 = 열린 시트 닫기 → 첫 탭으로 · 닫은 게 있으면 true(index.html 이 앱 닫힘을 막음)
   function 뒤로() {
-    if (!S.판 || !S.판.isConnected || S.판.offsetParent === null) return false;
+    if (!S.판 || !S.판.isConnected || !S.판.getClientRects().length) return false;
     if (S.시트) { 닫기(); return true; }
     if (S.탭 !== "만들기") { S.탭 = "만들기"; try { sessionStorage.setItem("hw_hp_tab", "만들기"); } catch (e) {} 새로(true); return true; }
     return false;

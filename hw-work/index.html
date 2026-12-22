@@ -399,8 +399,6 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
         var 꺼진 = 고른칸.filter(function (x) { return !x.자동; }).map(function (x) { return x.이름; });
         var 켜진 = 고른칸.filter(function (x) { return x.자동; }).map(function (x) { return x.이름; });
         function 이름글(목록) { return 목록.length === 1 ? 목록[0] : 목록.length + "채널"; }
-        var 막 = document.createElement("div"); 막.textContent = "⚠ 지금은 폰에서 OM2 만들기·자동이 안 돼요 — 노트북 일꾼이 폰 쪽지를 읽지 않고 있어요(12/7부터). 노트북 OM2 도우미가 고치는 중이에요.";   // 12/22 노트북 OM2 도우미 답
-        막.setAttribute("style", "margin:8px 0;padding:11px 12px;border-radius:12px;background:#2a1a10;border:1px solid #8a5a2a;color:#ffd9a8;font-size:13.5px;line-height:1.5"); 단칸.appendChild(막);
         // 12/22 사장님 「끝판k만들기도 빼줘」 = 「🎬 <채널> · 만들기」 큰 단추 뺌(자동 켜기·끄기만 · 쪽지 「만들기」 는 일꾼 쪽에 그대로)
         if (꺼진.length) { var 자 = 큰단추("▶ " + 이름글(꺼진) + " · 자동 켜기 (" + (꺼진.length === 1 ? "" : "채널마다 ") + "매일 1편)", function () { 보내기(꺼진, "자동켜기", 자); }); 단추들.push(자); }
         if (켜진.length) { var 끔 = 큰단추("⏸ " + 이름글(켜진) + " · 자동 끄기", function () { 보내기(켜진, "자동끄기", 끔); }); 단추들.push(끔); }

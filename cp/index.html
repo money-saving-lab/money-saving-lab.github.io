@@ -85,7 +85,9 @@ small{color:var(--sub)}
   }
   function 카드(편) {
     var c = el("div", "card" + (표시(편.id) ? " done" : ""));
-    var 위 = el("div"); 위.appendChild(el("span", "tag", 편.올릴날 ? "올릴 날 " + 편.올릴날 : "새 편"));
+    var 위 = el("div");
+    if (편.표시) { var 급 = el("span", "tag", 편.표시); 급.style.background = "#c0392b"; 급.style.color = "#fff"; 위.appendChild(급); }   // 12/22 OM2 방 부탁 = 끝판K 「(급등)」 · 보기 전용(복사 제목엔 안 섞임)
+    위.appendChild(el("span", "tag", 편.올릴날 ? "올릴 날 " + 편.올릴날 : "새 편"));
     if (표시(편.id)) 위.appendChild(el("span", "tag", "✓ 올림"));
     c.appendChild(위);
     var 칸 = el("div", "msg");
@@ -171,6 +173,7 @@ small{color:var(--sub)}
     목록.innerHTML = "";
     var 편들 = (자료 && 자료.편) || [];
     if (!편들.length) { 목록.appendChild(el("div", "empty", "지금 올릴 영상이 없어요")); return; }
+    편들 = 편들.map(function (p, i) { return [p, i]; }).sort(function (a, b) { return ((b[0].먼저 ? 1 : 0) - (a[0].먼저 ? 1 : 0)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });   // 12/22 「먼저」 편을 맨 위로
     편들.forEach(function (p) { 목록.appendChild(카드(p)); });
   }
   if (!k) { 정보.textContent = "주소가 잘못됐어요 (받은 링크를 그대로 여세요)"; return; }

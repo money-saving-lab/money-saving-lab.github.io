@@ -302,7 +302,7 @@
   function 만들기탭(b) {
     var m = S.만;
     if (!S.쇼판) { try { S.쇼판 = JSON.parse(localStorage.getItem("hw_hp_shorts") || "null"); } catch (e) {} }
-    if (!S.쇼판받음) { S.쇼판받음 = 1; 쇼판가져오기(true); }      // 이 화면을 처음 열 때 한 번 PC 목록으로 맞춤(1~2분 · 그동안은 지난 목록)
+    if (!S.쇼판받음 && S.통로) { S.쇼판받음 = 1; 쇼판가져오기(true); }      // 이 화면을 처음 열 때 한 번 PC 목록으로 맞춤(1~2분 · 그동안은 지난 목록)
     b.appendChild(el("div", "hp-h", "무엇을 만들까요?")); b.appendChild(el("div", "hp-p", "긴 영상은 위 두 길, 쇼츠는 아래 쇼츠 본부에서 갈래를 고르세요."));
     b.appendChild(el("div", "hp-sec", "긴 영상"));
     길들.forEach(function (g) {

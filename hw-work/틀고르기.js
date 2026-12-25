@@ -44,7 +44,18 @@
       ".tl-c button.on{border-color:#F2BE48;box-shadow:0 0 0 3px rgba(242,190,72,.4)}" +
       ".tl-c button.z{width:auto;border-radius:999px;padding:0 12px;background:#12131a;color:#e6e3da;font-size:13px;font-weight:700}" +
       ".tl-c button.z.on{background:#F2BE48;color:#1a1204}" +
-      ".tl-l{font-size:13px;font-weight:800;color:#F2BE48;margin:4px 0 6px}.tl-h{font-size:12.5px;color:#9a9aa6;margin:-6px 0 10px;line-height:1.4}";
+      ".tl-l{font-size:13px;font-weight:800;color:#F2BE48;margin:4px 0 6px}.tl-h{font-size:12.5px;color:#9a9aa6;margin:-6px 0 10px;line-height:1.4}" +
+      // 12/26 새 판 = 가로로 넘기는 카드 줄 · 금색 가는 테 · 고른 카드만 또렷이
+      ".tl-r{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:4px 16px 14px;margin:0 -16px 2px;scrollbar-width:none}.tl-r::-webkit-scrollbar{display:none}" +
+      ".tl-r .tl-t{position:relative;flex:none;width:30%;min-width:102px;max-width:136px;scroll-snap-align:start;border:1.5px solid rgba(233,206,143,.16);border-radius:16px;background:linear-gradient(170deg,#18181e,#0d0d12);padding:5px 5px 9px;opacity:.78;transition:opacity .15s,transform .15s}" +
+      ".tl-r .tl-t.on{opacity:1;border-color:#E9CE8F;box-shadow:0 0 0 2px rgba(233,206,143,.26),0 12px 26px rgba(0,0,0,.55);transform:translateY(-2px)}" +
+      ".tl-r .tl-m{border-radius:11px}.tl-m img{display:block;width:100%;height:100%;object-fit:cover}" +
+      ".tl-r .tl-n{font-size:12px;font-weight:800;margin-top:7px;color:#efe9da;letter-spacing:-.01em}.tl-r .tl-t.on .tl-n{color:#F6E3B0}" +
+      ".tl-k{position:absolute;top:10px;left:10px;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:4px 7px;border-radius:999px;background:rgba(8,8,11,.8);color:#F6E3B0;border:1px solid rgba(233,206,143,.45)}.tl-k.d{color:#a9a9b3;border-color:#3a3c48}" +
+      ".tl-w{font-size:12px;color:#9c8a5c;margin:-4px 0 10px}" +
+      ".tl-l{font-size:11.5px;font-weight:800;color:#9c8a5c;letter-spacing:.08em;margin:6px 0 8px}.tl-h{color:#b9b3a3;margin:-2px 0 12px}" +
+      ".tl-c{gap:9px}.tl-c button{width:36px;height:36px;border:1.5px solid rgba(255,255,255,.16)}.tl-c button.on{border-color:#F6E3B0;box-shadow:0 0 0 3px rgba(233,206,143,.32)}" +
+      ".tl-c button.z{height:36px;background:#101015;color:#d9d3c4;border-color:rgba(233,206,143,.18)}.tl-c button.z.on{background:linear-gradient(135deg,#C9A24B,#F6E3B0);color:#1a1204;border-color:transparent}";
     document.head.appendChild(s);
   }
   function 테(색) { return 색 ? "-1px -1px 0 " + 색 + ",1px -1px 0 " + 색 + ",-1px 1px 0 " + 색 + ",1px 1px 0 " + 색 : "none"; }
@@ -70,25 +81,40 @@
   function 고르기(곳, 고른, 바뀜, 옵션) {
     꾸밈();
     var o = 옵션 || {}, 덧 = o.덧 || [["", "OM2 템플릿", "지금까지 굽던 꼴 그대로"]];   // 12/26 사장님 차례 = 1번 「OM2 템플릿」(기본) → 한판 열 가지
+    // 12/26 새 판(사장님 「고급지고 있어 보이게 · 조작은 편하게」 · 한판 방 「갈래별 템플릿 · 그 갈래 장면으로 찍은 진짜 그림」)
+    //   옵션.판 = 한판 보기 /api/쇼츠틀?폰=1&갈래=<키> 답({첫, 템플릿:[{키,이름,한줄,전용,안어울림,그림}]}) → 진짜 그림 카드 · 없으면 색 값으로 그린 공통 열 가지
+    //   가로로 넘기는 카드 줄(한 손 엄지) · 고른 카드에 금색 테 · 그림은 공개 파일에 싣지 않고 보기 답으로만 받음
+    var 판 = o.판 && o.판.템플릿 && o.판.템플릿.length ? o.판 : null;
+    function 사진(주소) { var d = el("div", "tl-m"), im = el("img"); im.src = 주소; im.alt = ""; d.appendChild(im); return d; }
+    function 그림인가(v) { return /^data:image\//.test(v || ""); }
     function 그리기() {
+      var 옛 = 곳.querySelector(".tl-r"), 자리 = 옛 ? 옛.scrollLeft : -1;
       곳.innerHTML = "";
-      var g = el("div", "tl-g");
-      덧.forEach(function (d) {
-        var b = el("button", "tl-t" + (고른.템플릿 === d[0] ? " on" : "")); b.type = "button";
-        b.appendChild(el("div", "tl-m x", d[2] || d[1])); b.appendChild(el("div", "tl-n", d[1]));
-        b.onclick = function () { 고른.템플릿 = d[0]; 고른.색 = ""; 고른.크기 = ""; 그리기(); if (바뀜) 바뀜(); };
-        g.appendChild(b);
-      });
-      if (!o.색만) 템플릿.forEach(function (t) {              // 색만 = 열 가지는 숨기고 글자색만(OM2 나라 감동 · 다른 나라 말에 한글 글꼴을 못 씀)
-        var b = el("button", "tl-t" + (고른.템플릿 === t[0] ? " on" : "")); b.type = "button";
-        b.appendChild(그림(t, 고른.템플릿 === t[0] ? 고른.색 : "")); b.appendChild(el("div", "tl-n", t[1]));
-        b.onclick = function () { if (고른.템플릿 !== t[0]) { 고른.템플릿 = t[0]; } 그리기(); if (바뀜) 바뀜(); };
-        g.appendChild(b);
-      });
-      곳.appendChild(g);
-      var t = 찾기(고른.템플릿);
-      if (!t && !o.색만) return;                             // 1번(덧 타일 = 원래 꼴)을 고르면 색·크기 칸은 숨김 · 색만 판은 늘 색 칸
-      if (t) 곳.appendChild(el("div", "tl-h", t[1] + " — " + t[2]));
+      var r = el("div", "tl-r");
+      function 칸(키, 이름, 속, 딱) {
+        var b = el("button", "tl-t" + ((고른.템플릿 || "") === 키 ? " on" : "")); b.type = "button";
+        b.appendChild(속); if (딱) b.appendChild(el("i", "tl-k" + (딱 === "덜 어울림" ? " d" : ""), 딱));
+        b.appendChild(el("div", "tl-n", 이름));
+        b.onclick = function () { if ((고른.템플릿 || "") !== 키) { 고른.템플릿 = 키; if (!키) { 고른.색 = ""; 고른.크기 = ""; } } 그리기(); if (바뀜) 바뀜(); };
+        r.appendChild(b);
+      }
+      if (판) {
+        var 첫 = 판.첫 || {};
+        칸("", 첫.이름 || 덧[0][1], 그림인가(첫.그림) ? 사진(첫.그림) : el("div", "tl-m x", 덧[0][2] || 덧[0][1]), "기본");
+        if (!o.색만) 판.템플릿.forEach(function (t) { 칸(t.키, t.이름, 그림인가(t.그림) ? 사진(t.그림) : el("div", "tl-m x", t.한줄 || t.이름), t.전용 ? "전용" : t.안어울림 ? "덜 어울림" : ""); });
+      } else {
+        덧.forEach(function (d) { 칸(d[0], d[1], el("div", "tl-m x", d[2] || d[1]), "기본"); });
+        if (!o.색만) 템플릿.forEach(function (t) { 칸(t[0], t[1], 그림(t, 고른.템플릿 === t[0] ? 고른.색 : ""), ""); });   // 색만 = 열 가지는 숨기고 글자색만(OM2 나라 감동)
+      }
+      곳.appendChild(r);
+      if (자리 >= 0) r.scrollLeft = 자리;
+      else { var 켠 = r.querySelector(".on"); if (켠 && 켠.offsetLeft > r.clientWidth * 0.6) r.scrollLeft = 켠.offsetLeft - 20; }
+      if (o.받는중) 곳.appendChild(el("div", "tl-w", o.받는중));
+      var 고 = 고른.템플릿 || "", t = 찾기(고), 설명 = "";
+      if (판) 판.템플릿.forEach(function (x) { if (x.키 === 고) { 설명 = x.이름 + " — " + (x.한줄 || "") + (x.안어울림 ? " · 이 갈래에는 덜 어울려요" : ""); t = t || x; } });
+      else if (t) 설명 = t[1] + " — " + t[2];
+      if (!t && !o.색만) return;                             // 1번(기본 = 원래 꼴)을 고르면 색·크기 칸은 숨김 · 색만 판은 늘 색 칸
+      if (설명) 곳.appendChild(el("div", "tl-h", 설명));
       곳.appendChild(el("div", "tl-l", "제목 글자색 (첫 줄 · 둘째 줄)"));
       var c = el("div", "tl-c"), z = el("button", "z" + (!고른.색 ? " on" : ""), t ? "템플릿 색 그대로" : "원래 색 그대로"); z.type = "button";
       z.onclick = function () { 고른.색 = ""; 그리기(); if (바뀜) 바뀜(); }; c.appendChild(z);
@@ -110,5 +136,10 @@
     }
     그리기();
   }
-  window.HW틀 = { 템플릿: 템플릿, 글자색: 글자색, 크기들: 크기들, 고르기: 고르기, 이름: function (키) { var t = 찾기(키); return t ? t[1] : ""; } };
+  // 이름(키, 판) = 판(한판 답)에 있는 전용 템플릿 이름 먼저 → 공통 열 가지
+  function 이름(키, 판) {
+    var 답 = ""; if (판 && 판.템플릿) 판.템플릿.forEach(function (x) { if (x.키 === 키) 답 = x.이름; });
+    if (답) return 답; var t = 찾기(키); return t ? t[1] : "";
+  }
+  window.HW틀 = { 템플릿: 템플릿, 글자색: 글자색, 크기들: 크기들, 고르기: 고르기, 이름: 이름 };
 })();

@@ -1106,12 +1106,26 @@
       var 지 = new Date(), t = new Date(지.getFullYear(), +m[1] - 1, +m[2], +m[3], +m[4]); if (t > 지) t.setFullYear(지.getFullYear() - 1);
       return 지 - t > 3 * 86400000;
     };
-    var 작업 = 모든작업.filter(function (p) { return !묵음(p); }).slice(0, 8), 옛작업 = 모든작업.filter(묵음);
+    // 12/26 사장님 「오래 멈춘 편 5편은 어떻게 폰에서 삭제?」 → 여기서 바로 휴지통으로(한 편씩 · 모두 한 번에 · 두 번 눌러야 감 · 한판 휴지통이라 「관리 → 휴지통」 에서 되살릴 수 있음)
+    var 치움 = S.휴지보냄 = S.휴지보냄 || {};          // 방금 휴지통으로 보낸 편은 한판 답이 오기 전에도 목록에서 가림
+    var 작업 = 모든작업.filter(function (p) { return !묵음(p) && !치움[p.id]; }).slice(0, 8), 옛작업 = 모든작업.filter(function (p) { return 묵음(p) && !치움[p.id]; });
     if (작업.length) { b.appendChild(el("div", "hp-sec", "만드는 중인 편")); 작업.forEach(function (p) { b.appendChild(편카드(p)); }); }
     if (옛작업.length) {
       b.appendChild(el("div", "hp-sec", "오래 멈춘 편 ")); b.lastChild.appendChild(el("i", "", 옛작업.length + "개 · 사흘 넘게 그대로"));
-      if (S.옛편보기) 옛작업.slice(0, 20).forEach(function (p) { b.appendChild(편카드(p)); });
-      b.appendChild(단추(S.옛편보기 ? "접기" : "오래 멈춘 편 " + 옛작업.length + "개 보기", "sm", function () { S.옛편보기 = !S.옛편보기; 새로(true); }));
+      if (S.옛편보기) 옛작업.slice(0, 20).forEach(function (p) {
+        b.appendChild(편카드(p));
+        var 휴 = 단추("🗑 이 편 휴지통으로", "sm ghost", function () { 두번(this, function () { 치움[p.id] = 1; 하기("/api/휴지", { id: p.id }, "휴지통으로"); 새로(true); }); });
+        휴.style.cssText = "margin:-4px 0 12px auto;display:block"; b.appendChild(휴);
+      });
+      var 옛줄 = 줄(단추(S.옛편보기 ? "접기" : "오래 멈춘 편 " + 옛작업.length + "개 보기", "sm", function () { S.옛편보기 = !S.옛편보기; 새로(true); }),
+        단추("🗑 " + 옛작업.length + "개 모두 휴지통으로", "sm red", function () {
+          두번(this, function () {
+            var 묶 = 옛작업.slice(0, 20);
+            묶.forEach(function (p, i) { 치움[p.id] = 1; setTimeout(function () { 하기("/api/휴지", { id: p.id }, "휴지통으로 " + (i + 1) + "/" + 묶.length); }, i * 1500); });
+            알림띠(묶.length + "편을 휴지통으로 보내요 — 되살리기는 「관리 → 휴지통」"); 새로(true);
+          });
+        }));
+      b.appendChild(옛줄);
     }
     // 12/26 한판 방 = 멈춤·실패·손기다림 줄은 대기 줄에 섞지 않고 「멈춘 일감」 으로 따로(단추 = 다시 넣기 · 치우기(동작 빼기 = 한판이 줄에서 치우고 지난 일감 기록으로 옮김))
     var 멈춘줄 = 줄들.filter(function (x) { return x !== 도는 && /멈춤|실패|손기다림/.test(x.상태 || ""); });

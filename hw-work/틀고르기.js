@@ -1,0 +1,114 @@
+// 🎨 쇼츠 템플릿 고르기 (2026-12-26 · 사장님 「폰에서도 템플릿 고르고 · 글자색 정도는 내가 선택할 수 있게」)
+//  한판폰.js(「한 번에 굽기」)와 OM2폰.js(「만들기」)가 같이 쓰는 고르기 판 · 템플릿 열 가지 값 = 한판 쇼츠틀.py 에서 뽑은 것(HW이사\한판돕기_1222\OM2용_쇼츠템플릿_1226\템플릿.json)
+//  그림은 싣지 않고 색·띠·딱지 값으로 폰에서 바로 그림(한판 답을 기다리지 않음 · 색을 바꾸면 그 자리에서 바뀜) · 진짜 한 장은 한판폰의 「진짜 한 장 미리 보기」 로
+//  쓰는 법 = HW틀.고르기(곳, 고른, 바뀜, 옵션) · 고른 = {템플릿:"", 색:"", 크기:""}(이 판이 그 칸을 바꿈) · 옵션 = {덧:[[키,이름,한줄]…](맨 앞 덧 타일), 크기칸:true}
+(function () {
+  "use strict";
+  // [키, 이름, 한줄, 띠, 첫 줄 색, 둘째 줄 색, 제목 테, 첫 줄 뒤, 둘째 줄 형광, 자막 색, 자막 테, 자막 상자, 자막 강조, 딱지, 기울임]
+  var 템플릿 = [
+    ["시네마블랙", "시네마 블랙", "위아래 검은 띠 · 흰 제목에 노랑 한 줄", "#0B0B0F", "#FFFFFF", "#FFE14D", "", "", "", "#FFFFFF", "#000000", "", "#FFE14D", "", 0],
+    ["화이트매거진", "화이트 매거진", "흰 띠 · 검정 제목에 빨강 한 줄", "#FFFFFF", "#111111", "#E8261C", "#FFFFFF", "", "", "#111111", "#FFFFFF", "", "#E8261C", "", 0],
+    ["속보레드", "속보 레드", "빨간 띠 · 속보 딱지 · 상자 자막", "#D7191F", "#FFFFFF", "#FFE14D", "#111111", "", "", "#FFFFFF", "", "#111111", "#FFE14D", "속보", 0],
+    ["옐로펀치", "옐로 펀치", "노란 띠 · 흰 테 스티커 글 · 통통 자막", "#FFD60A", "#111111", "#E8261C", "#FFFFFF", "", "", "#111111", "#FFFFFF", "", "#E8261C", "", 0],
+    ["풀스크린", "풀스크린 임팩트", "띠 없이 화면 가득 · 큰 그림자 제목", "", "#FFFFFF", "#FFE14D", "#000000", "", "", "#FFE14D", "#000000", "", "#FFFFFF", "", 0],
+    ["인스타화이트", "인스타 화이트", "넓은 흰 띠 · 깔끔한 검정 글", "#FFFFFF", "#111111", "#1F5BFF", "", "", "", "#111111", "#FFFFFF", "", "#E8261C", "", 0],
+    ["형광펜", "형광펜 강조", "검은 띠 · 둘째 줄에 노란 형광펜", "#0B0B0F", "#FFFFFF", "#111111", "", "", "#FFE14D", "#111111", "", "#FFE14D", "#D7191F", "", 0],
+    ["영화요약", "영화 요약", "검은 띠 · 크림색과 주황 · 아래 작품 글", "#0B0B0F", "#F4F3EF", "#FF951A", "", "", "", "#FFFFFF", "#000000", "", "#FFE14D", "", 0],
+    ["스포츠중계", "스포츠 중계", "기울인 굵은 글 · 하늘색 한 줄 · 줄마다 색", "#0B0B0F", "#FFFFFF", "#4DE1FF", "#000000", "", "", "#FFFFFF", "#000000", "", "#FFE14D", "", 1],
+    ["캡슐팝", "캡슐 팝", "첫 줄 분홍 캡슐 · 상자 자막 · 통통", "#0B0B0F", "#FFFFFF", "#FFFFFF", "#111111", "#FF3D9A", "", "#FFFFFF", "", "#111111", "#FFE14D", "", 0]
+  ];
+  // [이름, 첫 줄 색, 둘째 줄 색] — 한판 「색값」 과 같은 이름(이름을 그대로 보냄)
+  var 글자색 = [["흰노랑", "#FFFFFF", "#FFE14D"], ["흰초록", "#FFFFFF", "#5DFF8A"], ["흰하늘", "#FFFFFF", "#4DE1FF"], ["흰핑크", "#FFFFFF", "#FF5CA8"], ["흰빨강", "#FFFFFF", "#FF3B3B"],
+    ["흰주황", "#F4F3EF", "#FF951A"], ["노랑흰", "#FFE14D", "#FFFFFF"], ["모두흰", "#FFFFFF", "#FFFFFF"], ["검빨강", "#111111", "#E8261C"], ["검파랑", "#111111", "#1F5BFF"], ["모두검", "#111111", "#111111"]];
+  var 크기들 = ["작게", "보통", "크게", "아주크게"];
+
+  function el(t, c, g) { var e = document.createElement(t); if (c) e.className = c; if (g != null) e.textContent = g; return e; }
+  function 꾸밈() {
+    if (document.getElementById("hw-tl-css")) return;
+    var s = document.createElement("style"); s.id = "hw-tl-css";
+    s.textContent =
+      ".tl-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}" +
+      ".tl-t{border:2px solid #2a2b33;border-radius:12px;background:#12131a;padding:4px 4px 6px;text-align:center;cursor:pointer;font:inherit;color:#e6e3da;min-width:0}" +
+      ".tl-t.on{border-color:#F2BE48;box-shadow:0 0 0 2px rgba(242,190,72,.35)}" +
+      ".tl-n{font-size:11.5px;font-weight:800;margin-top:5px;line-height:1.25;word-break:keep-all}" +
+      ".tl-m{position:relative;width:100%;aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,#8a8f98,#4b5058 55%,#2e3238);container-type:inline-size;font-size:10px}" +
+      ".tl-m .b1,.tl-m .b2{position:absolute;left:0;right:0}.tl-m .b1{top:0;height:22%}.tl-m .b2{bottom:0;height:22%}" +
+      ".tl-m .ti{position:absolute;left:3%;right:3%;top:4%;height:18%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:900;line-height:1.2;font-size:10px;font-size:9.5cqw}" +
+      ".tl-m .ti span{padding:0 4px;border-radius:999px;white-space:nowrap}" +
+      ".tl-m .dk{font-size:7px;font-size:6cqw;background:#FF3B30;color:#fff;border-radius:3px;padding:0 4px;font-weight:800}" +
+      ".tl-m .su{position:absolute;left:4%;right:4%;top:64%;text-align:center;font-weight:900;font-size:8.5px;font-size:8cqw;line-height:1.3}" +
+      ".tl-m .su span{padding:1px 4px;border-radius:2px}" +
+      ".tl-m.x{box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#1b1c24;color:#c9c9d2;font-size:11px;font-weight:800;padding:6px;text-align:center;line-height:1.35;word-break:keep-all}" +
+      ".tl-c{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}" +
+      ".tl-c button{width:38px;height:38px;border-radius:50%;border:2px solid #3a3c48;padding:0;cursor:pointer;font:inherit}" +
+      ".tl-c button.on{border-color:#F2BE48;box-shadow:0 0 0 3px rgba(242,190,72,.4)}" +
+      ".tl-c button.z{width:auto;border-radius:999px;padding:0 12px;background:#12131a;color:#e6e3da;font-size:13px;font-weight:700}" +
+      ".tl-c button.z.on{background:#F2BE48;color:#1a1204}" +
+      ".tl-l{font-size:13px;font-weight:800;color:#F2BE48;margin:4px 0 6px}.tl-h{font-size:12.5px;color:#9a9aa6;margin:-6px 0 10px;line-height:1.4}";
+    document.head.appendChild(s);
+  }
+  function 테(색) { return 색 ? "-1px -1px 0 " + 색 + ",1px -1px 0 " + 색 + ",-1px 1px 0 " + 색 + ",1px 1px 0 " + 색 : "none"; }
+  function 찾기(키) { for (var i = 0; i < 템플릿.length; i++) if (템플릿[i][0] === 키) return 템플릿[i]; return null; }
+  function 색찾기(이름) { for (var i = 0; i < 글자색.length; i++) if (글자색[i][0] === 이름) return 글자색[i]; return null; }
+  // 작은 본보기 그림(색·띠·딱지·자막 꼴만 흉내 · 진짜 굽기와 글 자리·크기는 다를 수 있음)
+  function 그림(t, 색이름) {
+    var m = el("div", "tl-m"), c = 색찾기(색이름), 첫 = c ? c[1] : t[4], 둘 = c ? c[2] : t[5];
+    if (t[3]) { var b1 = el("div", "b1"); b1.style.background = t[3]; m.appendChild(b1); if (t[3] === "#0B0B0F") { var b2 = el("div", "b2"); b2.style.background = t[3]; m.appendChild(b2); } }
+    var ti = el("div", "ti"); if (t[14]) ti.style.fontStyle = "italic";
+    if (t[13]) ti.appendChild(el("div", "dk", t[13]));
+    var a = el("span", "", "자신감 하나로"), b = el("span", "", "벌어진 참사");
+    a.style.color = 첫; b.style.color = 둘; a.style.textShadow = b.style.textShadow = 테(t[6]);
+    if (t[7]) a.style.background = t[7];
+    if (t[8]) { b.style.background = t[8]; b.style.borderRadius = "2px"; b.style.textShadow = "none"; }
+    ti.appendChild(a); ti.appendChild(b); m.appendChild(ti);
+    var su = el("div", "su"), s1 = el("span", "", "여기서 "), s2 = el("span", "", "문제가");
+    s1.style.color = t[9]; s2.style.color = t[12]; su.style.textShadow = 테(t[10]);
+    var 줄 = el("span"); 줄.appendChild(s1); 줄.appendChild(s2); if (t[11]) { 줄.style.background = t[11]; s1.style.padding = s2.style.padding = "0"; 줄.style.padding = "1px 5px"; }
+    su.appendChild(줄); m.appendChild(su);
+    return m;
+  }
+  function 고르기(곳, 고른, 바뀜, 옵션) {
+    꾸밈();
+    var o = 옵션 || {}, 덧 = o.덧 || [["", "OM2 템플릿", "지금까지 굽던 꼴 그대로"]];   // 12/26 사장님 차례 = 1번 「OM2 템플릿」(기본) → 한판 열 가지
+    function 그리기() {
+      곳.innerHTML = "";
+      var g = el("div", "tl-g");
+      덧.forEach(function (d) {
+        var b = el("button", "tl-t" + (고른.템플릿 === d[0] ? " on" : "")); b.type = "button";
+        b.appendChild(el("div", "tl-m x", d[2] || d[1])); b.appendChild(el("div", "tl-n", d[1]));
+        b.onclick = function () { 고른.템플릿 = d[0]; 고른.색 = ""; 고른.크기 = ""; 그리기(); if (바뀜) 바뀜(); };
+        g.appendChild(b);
+      });
+      if (!o.색만) 템플릿.forEach(function (t) {              // 색만 = 열 가지는 숨기고 글자색만(OM2 나라 감동 · 다른 나라 말에 한글 글꼴을 못 씀)
+        var b = el("button", "tl-t" + (고른.템플릿 === t[0] ? " on" : "")); b.type = "button";
+        b.appendChild(그림(t, 고른.템플릿 === t[0] ? 고른.색 : "")); b.appendChild(el("div", "tl-n", t[1]));
+        b.onclick = function () { if (고른.템플릿 !== t[0]) { 고른.템플릿 = t[0]; } 그리기(); if (바뀜) 바뀜(); };
+        g.appendChild(b);
+      });
+      곳.appendChild(g);
+      var t = 찾기(고른.템플릿);
+      if (!t && !o.색만) return;                             // 1번(덧 타일 = 원래 꼴)을 고르면 색·크기 칸은 숨김 · 색만 판은 늘 색 칸
+      if (t) 곳.appendChild(el("div", "tl-h", t[1] + " — " + t[2]));
+      곳.appendChild(el("div", "tl-l", "제목 글자색 (첫 줄 · 둘째 줄)"));
+      var c = el("div", "tl-c"), z = el("button", "z" + (!고른.색 ? " on" : ""), t ? "템플릿 색 그대로" : "원래 색 그대로"); z.type = "button";
+      z.onclick = function () { 고른.색 = ""; 그리기(); if (바뀜) 바뀜(); }; c.appendChild(z);
+      글자색.forEach(function (k) {
+        var b = el("button", 고른.색 === k[0] ? "on" : ""); b.type = "button"; b.title = k[0]; b.setAttribute("aria-label", k[0]);
+        b.style.background = "linear-gradient(90deg," + k[1] + " 50%," + k[2] + " 50%)";
+        b.onclick = function () { 고른.색 = k[0]; 그리기(); if (바뀜) 바뀜(); }; c.appendChild(b);
+      });
+      곳.appendChild(c);
+      if (o.크기칸 && t) {
+        곳.appendChild(el("div", "tl-l", "제목 글자 크기"));
+        var s = el("div", "tl-c");
+        [["", "그대로"]].concat(크기들.map(function (x) { return [x, x]; })).forEach(function (k) {
+          var b = el("button", "z" + ((고른.크기 || "") === k[0] ? " on" : ""), k[1]); b.type = "button";
+          b.onclick = function () { 고른.크기 = k[0]; 그리기(); if (바뀜) 바뀜(); }; s.appendChild(b);
+        });
+        곳.appendChild(s);
+      }
+    }
+    그리기();
+  }
+  window.HW틀 = { 템플릿: 템플릿, 글자색: 글자색, 크기들: 크기들, 고르기: 고르기, 이름: function (키) { var t = 찾기(키); return t ? t[1] : ""; } };
+})();

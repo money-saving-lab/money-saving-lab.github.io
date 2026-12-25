@@ -104,6 +104,7 @@
         if (!o.색만) 판.템플릿.forEach(function (t) { 칸(t.키, t.이름, 그림인가(t.그림) ? 사진(t.그림) : el("div", "tl-m x", t.한줄 || t.이름), t.전용 ? "전용" : t.안어울림 ? "덜 어울림" : ""); });
       } else {
         덧.forEach(function (d) { 칸(d[0], d[1], el("div", "tl-m x", d[2] || d[1]), "기본"); });
+        if (!o.색만) (o.전용 || []).forEach(function (t) { 칸(t[0], t[1], el("div", "tl-m x", t[1]), "전용"); });   // o.전용 = [[키, 이름]] 그림을 못 받았을 때 그 갈래 전용 템플릿을 이름 카드로(OM2)
         if (!o.색만) 템플릿.forEach(function (t) { 칸(t[0], t[1], 그림(t, 고른.템플릿 === t[0] ? 고른.색 : ""), ""); });   // 색만 = 열 가지는 숨기고 글자색만(OM2 나라 감동)
       }
       곳.appendChild(r);
@@ -113,6 +114,7 @@
       var 고 = 고른.템플릿 || "", t = 찾기(고), 설명 = "";
       if (판) 판.템플릿.forEach(function (x) { if (x.키 === 고) { 설명 = x.이름 + " — " + (x.한줄 || "") + (x.안어울림 ? " · 이 갈래에는 덜 어울려요" : ""); t = t || x; } });
       else if (t) 설명 = t[1] + " — " + t[2];
+      else (o.전용 || []).forEach(function (x) { if (x[0] === 고) { t = x; 설명 = x[1] + " — 이 갈래 전용 템플릿"; } });
       if (!t && !o.색만) return;                             // 1번(기본 = 원래 꼴)을 고르면 색·크기 칸은 숨김 · 색만 판은 늘 색 칸
       if (설명) 곳.appendChild(el("div", "tl-h", 설명));
       if (!o.색없음) 곳.appendChild(el("div", "tl-l", "제목 글자색 (첫 줄 · 둘째 줄)"));
@@ -127,7 +129,7 @@
       if (o.크기칸 && t) {
         곳.appendChild(el("div", "tl-l", "제목 글자 크기"));
         var s = el("div", "tl-c");
-        [["", "그대로"]].concat(크기들.map(function (x) { return [x, x]; })).forEach(function (k) {
+        [["", "그대로"]].concat((o.크기들 || 크기들).map(function (x) { return [x, x]; })).forEach(function (k) {   // o.크기들 = 받는 쪽이 아는 크기만(OM2 = 작게·보통·크게)
           var b = el("button", "z" + ((고른.크기 || "") === k[0] ? " on" : ""), k[1]); b.type = "button";
           b.onclick = function () { 고른.크기 = k[0]; 그리기(); if (바뀜) 바뀜(); }; s.appendChild(b);
         });

@@ -1390,5 +1390,14 @@
     if (S.탭 !== "만들기") { S.탭 = "만들기"; try { sessionStorage.setItem("hw_hp_tab", "만들기"); } catch (e) {} 새로(true); return true; }
     return false;
   }
-  window.HW한판폰 = { 열기: 열기, 멋: 멋, 뒤로: 뒤로 };
+  // 12/26 OM2폰.js 도 같은 갈래별 템플릿 그림을 씀(한판 탭을 한 번 열어 통로를 받은 폰에서만 · 답 = 판 | "기다림" | null · 그림은 메모리에만)
+  function 밖틀판(키, 뒤) {
+    var 모 = S.틀판 = S.틀판 || {};
+    if (모[키]) return 모[키];
+    if (!H || !S.통로 || 모[키] === null) return null;
+    모[키] = "기다림";
+    보기("/api/쇼츠틀?폰=1&갈래=" + 키, "템플릿 그림", true).then(function (j) { 모[키] = j && j.템플릿 ? j : null; if (뒤) 뒤(); }, function () { 모[키] = null; if (뒤) 뒤(); });
+    return "기다림";
+  }
+  window.HW한판폰 = { 열기: 열기, 멋: 멋, 뒤로: 뒤로, 틀판: 밖틀판 };
 })();

@@ -278,14 +278,15 @@
     var now = w.querySelector(".hp-now"); now.innerHTML = "";
     now.appendChild(document.createTextNode(!S.상태 ? "한판 상태 불러오는 중…" : !상.한판켜짐 ? "한판 꺼짐(또는 소식 없음)" : 도는 ? "🔥 " + 도는.편 : 상.도는편 ? "⚙ " + (상.도는편.이름 || 상.도는편.id || "만드는 중") : "쉬는 중 — 굽는 편 없음"));
     now.appendChild(el("small", "", 상.때 ? "상태 " + String(상.때).slice(5, 16) + (상.빠름 ? " · 20초마다 새로" : "") : ""));
-    var 대기 = 줄들.filter(function (x) { return x !== 도는; }).length;
+    // 12/26 사장님 폰 「굽는 중 5개는 뭐야」 = 멈춤·실패·손기다림 줄까지 세고 있었음 → 굽는 중·대기 줄만 셈(멈춘 줄은 「굽는 중」 탭 아래 「멈춘 일감」 에 따로)
+    var 대기 = 줄들.filter(function (x) { return x !== 도는 && !/멈춤|실패|손기다림/.test(x.상태 || ""); }).length;
     w.querySelector(".hp-cnt").textContent = "대기 " + 대기;
     알림줄(w.querySelector(".hp-note"), 상.알림);
     var 기다림 = ((상.편들) || []).filter(function (p) { return p.기다림; }).length;
     Array.prototype.forEach.call(w.querySelectorAll(".hp-tab"), function (b) {
       b.className = "hp-tab" + (b.dataset.t === S.탭 ? " on" : "");
       var n = b.querySelector(".hp-n"); if (n) n.remove();
-      var 몇 = b.dataset.t === "굽는 중" ? 줄들.length : b.dataset.t === "다 된 것" ? 기다림 : 0;
+      var 몇 = b.dataset.t === "굽는 중" ? 대기 + (도는 ? 1 : 0) : b.dataset.t === "다 된 것" ? 기다림 : 0;
       if (몇) b.appendChild(el("span", "hp-n", String(몇)));
     });
   }
@@ -786,7 +787,18 @@
       if (S.옛편보기) 옛작업.slice(0, 20).forEach(function (p) { b.appendChild(편카드(p)); });
       b.appendChild(단추(S.옛편보기 ? "접기" : "오래 멈춘 편 " + 옛작업.length + "개 보기", "sm", function () { S.옛편보기 = !S.옛편보기; 새로(true); }));
     }
-    var 대기 = 줄들.filter(function (x) { return x !== 도는; });
+    // 12/26 한판 방 = 멈춤·실패·손기다림 줄은 대기 줄에 섞지 않고 「멈춘 일감」 으로 따로(단추 = 다시 넣기 · 치우기(동작 빼기 = 한판이 줄에서 치우고 지난 일감 기록으로 옮김))
+    var 멈춘줄 = 줄들.filter(function (x) { return x !== 도는 && /멈춤|실패|손기다림/.test(x.상태 || ""); });
+    var 대기 = 줄들.filter(function (x) { return x !== 도는 && 멈춘줄.indexOf(x) < 0; });
+    if (멈춘줄.length) {
+      b.appendChild(el("div", "hp-sec", "멈춘 일감 ")); b.lastChild.appendChild(el("i", "", 멈춘줄.length + "개 · 굽지 않고 서 있어요 · 다시 넣거나 치워요"));
+      멈춘줄.forEach(function (x) {
+        var c = 카드(x.편, (x.상태 || "") + (x.방 ? " · " + x.방 : "") + (x.메모 ? " · " + String(x.메모).slice(0, 60) : ""));
+        c.appendChild(줄(단추("🔁 다시 넣기", "sm go", function () { 명령("대기실", { id: x.id, 동작: "다시" }, "다시 넣기"); }),
+          단추("🗑 치우기", "sm", function () { 두번(this, function () { 명령("대기실", { id: x.id, 동작: "빼기" }, "멈춘 일감 치우기"); }); })));
+        c.lastChild.style.marginTop = "10px"; b.appendChild(c);
+      });
+    }
     b.appendChild(el("div", "hp-sec", "굽기 대기 줄 ")); b.lastChild.appendChild(el("i", "", 대기.length + "개 · 위에서부터 차례로"));
     if (!대기.length) b.appendChild(el("div", "hp-empty", "기다리는 편이 없어요"));
     대기.forEach(function (x, i) {

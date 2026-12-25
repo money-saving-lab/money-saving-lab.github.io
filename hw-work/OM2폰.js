@@ -272,7 +272,7 @@
     b.appendChild(el("div", "hp-p", "다 되면 「채널숏츠」 로 와요. 줄에 선 편은 「만드는 중」 에서 뺄 수 있어요."));
     // 폰 길이 아직 없는 갈래 = 노트북에서는 굽지만 폰에서 누르면 거절됨 → 흐린 타일로만 보여 줌(누르면 까닭)
     if (잠.length) {
-      b.appendChild(el("div", "hp-sec", "곧 폰에서 열리는 갈래 ")); b.lastChild.appendChild(el("i", "", 잠.length + "개 · 지금은 노트북에서만"));
+      b.appendChild(el("div", "hp-sec", "곧 폰에서 열리는 갈래 ")); b.lastChild.appendChild(el("i", "", 잠.length + "개 · " + (새판 ? "준비 중" : "지금은 노트북에서만")));
       var gr2 = el("div", "hp-grid");
       잠.forEach(function (g) { gr2.appendChild(타일(g, false, function () { 알림띠(g.이름 + " — 폰 길 준비 중이에요" + (g.까닭 ? " (" + g.까닭 + ")" : " (노트북에서는 만들 수 있어요)")); })); });
       b.appendChild(gr2);

@@ -107,7 +107,7 @@
     for (var i = 0; i < 12; i++) 띠.n += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)];
     if (!S.통로 || !S.열쇠) { 띠.상 = "안됨"; 띠.글 = "아직 한판 통로가 없어요 — PC 가 다음 차례(10분 안)에 실어요"; S.띠.unshift(띠); 띠그리기(); return Promise.resolve(null); }
     var 글 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: 띠.n, c: c, a: a || {} });
-    if (("hp " + "x".repeat(32) + " " + 글).length > 400) { 띠.상 = "안됨"; 띠.글 = "글이 너무 길어요(폰은 400자까지) — 링크는 셋까지만 넣고, 상세페이지 글·기사 여러 개는 PC 한판에서 넣어 주세요"; S.띠.unshift(띠); 띠그리기(); return Promise.resolve(null); }
+    if (("hp " + "x".repeat(32) + " " + 글).length > 2000) { 띠.상 = "안됨"; 띠.글 = "글이 너무 길어요(폰은 2,000자까지) — 상세페이지 글을 줄이거나 PC 한판에서 넣어 주세요"; S.띠.unshift(띠); 띠그리기(); return Promise.resolve(null); }
     S.띠.unshift(띠); if (뒤) S.뒤[띠.n] = 뒤; 띠그리기();
     return 서명(글).then(function (서) { return H.다리(S.통로, "hp " + 서 + " " + 글); }).then(function (됨) {
       if (됨) { 띠.상 = "닿는중"; 띠.글 = "한판에 닿는 중 · 1~2분"; S.틱 = 0; setTimeout(폴, 15000); }

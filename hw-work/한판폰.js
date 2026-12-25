@@ -107,7 +107,7 @@
     for (var i = 0; i < 12; i++) 띠.n += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)];
     if (!S.통로 || !S.열쇠) { 띠.상 = "안됨"; 띠.글 = "아직 한판 통로가 없어요 — PC 가 다음 차례(10분 안)에 실어요"; S.띠.unshift(띠); 띠그리기(); return Promise.resolve(null); }
     var 글 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: 띠.n, c: c, a: a || {} });
-    if (("hp " + "x".repeat(32) + " " + 글).length > 400) { 띠.상 = "안됨"; 띠.글 = "글이 너무 길어요(400자 안) — 요청·제목을 줄여 주세요"; S.띠.unshift(띠); 띠그리기(); return Promise.resolve(null); }
+    if (("hp " + "x".repeat(32) + " " + 글).length > 400) { 띠.상 = "안됨"; 띠.글 = "글이 너무 길어요(폰은 400자까지) — 링크는 셋까지만 넣고, 상세페이지 글·기사 여러 개는 PC 한판에서 넣어 주세요"; S.띠.unshift(띠); 띠그리기(); return Promise.resolve(null); }
     S.띠.unshift(띠); if (뒤) S.뒤[띠.n] = 뒤; 띠그리기();
     return 서명(글).then(function (서) { return H.다리(S.통로, "hp " + 서 + " " + 글); }).then(function (됨) {
       if (됨) { 띠.상 = "닿는중"; 띠.글 = "한판에 닿는 중 · 1~2분"; S.틱 = 0; setTimeout(폴, 15000); }
@@ -794,7 +794,7 @@
       c.appendChild(줄(단추("▲", "sm", function () { 명령("대기실", { id: x.id, 동작: "위" }, "차례 위로"); }), 단추("▼", "sm", function () { 명령("대기실", { id: x.id, 동작: "아래" }, "차례 아래로"); }),
         단추("⋯", "sm", function () {
           // 12/26 한판 방 = 상태에 맞는 단추만(굽기 대기실 상태 칸 = 대기·굽는중·멈춤·실패·끝·취소) · 멈춤 = 굽는 중인 줄에만 · 다시 = 멈춘·실패 줄에만 · 상태를 모르면 예전처럼 둘 다
-          var 상태 = String(x.상태 || ""), 굽는 = /굽는중|도는중/.test(상태), 멈춘 = /멈춤|실패/.test(상태), 모름 = !상태;
+          var 상태 = String(x.상태 || ""), 굽는 = /굽는중|도는중/.test(상태), 멈춘 = /멈춤|실패|손기다림/.test(상태), 모름 = !상태;   // 손기다림 = 엔진이 사장님 손을 기다리며 멈춘 것(한판 방 12/26 · 다시 넣기 됨)
           var 목 = [["⏫ 맨 앞으로", "맨앞"]];
           if (멈춘 || 모름) 목.push(["🔁 다시 넣기", "다시"]);
           if (굽는 || 모름) 목.push(["⏸ 멈춤", "멈춤"]);

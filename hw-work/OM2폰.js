@@ -133,6 +133,26 @@
   }
   function 채널들() { var 있 = ((S.소 && S.소.채널) || []).map(function (c) { return c.이름; }); return 되는채널.filter(function (n) { return !있.length || 있.indexOf(n) >= 0; }); }
 
+  // 제작 = 한 번 누르면 시작(12/26 06:0x 사장님 「응 그러자」) · 잘못 누름 막이 = 4초 동안 취소 · 화면을 끄거나 다른 앱으로 가면 기다리지 않고 바로 보냄(주문이 사라지지 않게)
+  function 출발글() { return "🎬 시작해요 · " + Math.max(1, Math.ceil((S.출발.끝 - Date.now()) / 1000)) + "초"; }
+  function 출발(채널, 칸, 이름, 내) {
+    if (S.출발) return;
+    S.출발 = { 채널: 채널, 칸: 칸, 이름: 이름, 내: 내, 끝: Date.now() + 4000 };
+    S.출발.시계 = setInterval(function () {
+      if (!S.출발) return;
+      if (Date.now() >= S.출발.끝) return 출발보냄();
+      var b = document.getElementById("om2-chul"); if (b) b.textContent = 출발글();
+    }, 250);
+    새로(true);
+  }
+  function 출발보냄() {
+    var o = S.출발; if (!o) return;
+    clearInterval(o.시계); S.출발 = null;
+    명령(o.채널, "만들기", o.칸, o.이름 + " 만들기"); o.내.주제 = ""; o.내.링크 = ""; o.내.상품 = "";
+    if (S.탭 === "만들기") S.탭 = "만드는 중"; 새로(true);
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) 출발보냄(); });
+
   // ① 만들기
   // 12/26 사장님 「om2도 전 갈래를 다 만들 수 있어 · om2노트북한테 물어보고 폰작업실 om2쪽 다시 만들어 · 정치쇼츠(일본)도 만들고 있음」
   //   노트북 방 답(05:3x · 드라이브 HW이사\OM2_관찰\OM2_갈래표_1226.json 그대로 박음) = 폰 길이 열린 갈래는 감동·급등·이슈 셋 · 나머지 열둘은 노트북에서는 굽지만 폰 길 「준비 중」(누르면 거절됨 → 타일을 흐리게 막음)
@@ -269,14 +289,11 @@
       if (빠) return 알림띠("「" + 빠.이름 + "」 을 " + (빠.고를것 ? "골라" : "넣어") + " 주세요");
       var 링 = String(내.링크 || "").trim();
       if (링 && 칸들.some(function (k) { return k.이름 === "링크"; }) && !/^https:\/\/\S+$/.test(링)) return 알림띠("링크는 https:// 로 시작하는 주소 하나만 넣어 주세요");
-      var btn = this;
-      두번(btn, function () {
-        var 칸 = { 갈래: 지금.키 };
-        if (새판 && 고른나) 칸.나라 = 고른나[3] || 고른나[0];        // 새 판 = 채널을 비우고 칸.나라 로(노트북이 채널을 찾음) · 옛 판 = 채널 이름
-        칸들.forEach(function (k) { var v = String(내[k.이름] || "").trim(); if (v) 칸[k.이름] = v.slice(0, k.이름 === "링크" ? 300 : 200); });
-        if (틀보임 && 틀고.템플릿) { 칸.틀 = 틀고.템플릿; if (틀고.색) 칸.색 = 틀고.색; if (틀고.크기) 칸.크기 = 틀고.크기; }
-        명령(새판 ? "" : m.채널, "만들기", 칸, (나이름 ? 나이름 + " · " : "") + 지금.이름 + " 만들기"); 내.주제 = ""; 내.링크 = ""; 내.상품 = ""; S.탭 = "만드는 중"; 새로(true);
-      });
+      var 칸 = { 갈래: 지금.키 };
+      if (새판 && 고른나) 칸.나라 = 고른나[3] || 고른나[0];        // 새 판 = 채널을 비우고 칸.나라 로(노트북이 채널을 찾음) · 옛 판 = 채널 이름
+      칸들.forEach(function (k) { var v = String(내[k.이름] || "").trim(); if (v) 칸[k.이름] = v.slice(0, k.이름 === "링크" ? 300 : 200); });
+      if (틀보임 && 틀고.템플릿) { 칸.틀 = 틀고.템플릿; if (틀고.색) 칸.색 = 틀고.색; if (틀고.크기) 칸.크기 = 틀고.크기; }
+      출발(새판 ? "" : m.채널, 칸, (나이름 ? 나이름 + " · " : "") + 지금.이름, 내);
     });
     // 누르기 전에 무엇이 만들어지는지 한 장으로(고르거나 적을 때마다 바뀜) → 제작 단추가 화면의 맨 끝
     //   12/26 사장님 「장르가 많은데 제작시작 이라고 하는 게 좋을 듯」 「응 꾸며죠」 → 단추 글 = 「제작 시작」 하나 · 갈래·나라는 주문 카드 머리에
@@ -309,8 +326,14 @@
       });
     };
     요약();
-    고.style.cssText = "width:calc(100% - 28px);margin:10px 14px 0;min-height:62px;font-size:18.5px;border-radius:18px;letter-spacing:.01em"; 주문.appendChild(고);
-    var 끝글 = el("div", "hp-p", "크레딧이 들어 두 번 눌러야 시작돼요 · 오늘 " + ((s.오늘 && s.오늘.쓴) || 0) + "/" + ((s.오늘 && s.오늘.한도) || 6) + "편"); 끝글.style.cssText = "margin:12px 14px 16px;text-align:center;font-size:12.5px"; 주문.appendChild(끝글);
+    var 단꼴 = "width:calc(100% - 28px);margin:10px 14px 0;min-height:62px;font-size:18.5px;border-radius:18px;letter-spacing:.01em";
+    if (S.출발) {                                         // 눌린 뒤 4초 = 같은 자리 단추는 「지금 바로」(두 번 누르던 버릇이어도 한 편만 감) · 밑에 「취소」
+      var 바 = 단추("", "go", 출발보냄); 바.id = "om2-chul"; 바.textContent = 출발글(); 바.style.cssText = 단꼴; 주문.appendChild(바);
+      var 취 = 단추("✕ 취소", "red", function () { clearInterval(S.출발 && S.출발.시계); S.출발 = null; 새로(true); 알림띠("취소했어요 — 아무것도 안 보냈어요"); });
+      취.style.cssText = "width:calc(100% - 28px);margin:10px 14px 16px"; 주문.appendChild(취); return;
+    }
+    고.style.cssText = 단꼴; 주문.appendChild(고);
+    var 끝글 = el("div", "hp-p", "누르면 시작돼요 · 4초 안에는 취소할 수 있어요 · 오늘 " +((s.오늘 && s.오늘.쓴) || 0) + "/" + ((s.오늘 && s.오늘.한도) || 6) + "편"); 끝글.style.cssText = "margin:12px 14px 16px;text-align:center;font-size:12.5px"; 주문.appendChild(끝글);
     var 밑글 = el("div", "hp-p", "다 되면 「채널숏츠」 로 와요. 줄에 선 편은 「만드는 중」 에서 뺄 수 있어요."); 밑글.style.cssText = "margin:14px 4px 0;text-align:center;word-break:keep-all"; b.appendChild(밑글);
   }
 

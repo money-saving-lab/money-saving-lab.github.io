@@ -115,7 +115,7 @@
       else if (t) 설명 = t[1] + " — " + t[2];
       if (!t && !o.색만) return;                             // 1번(기본 = 원래 꼴)을 고르면 색·크기 칸은 숨김 · 색만 판은 늘 색 칸
       if (설명) 곳.appendChild(el("div", "tl-h", 설명));
-      곳.appendChild(el("div", "tl-l", "제목 글자색 (첫 줄 · 둘째 줄)"));
+      if (!o.색없음) 곳.appendChild(el("div", "tl-l", "제목 글자색 (첫 줄 · 둘째 줄)"));
       var c = el("div", "tl-c"), z = el("button", "z" + (!고른.색 ? " on" : ""), t ? "템플릿 색 그대로" : "원래 색 그대로"); z.type = "button";
       z.onclick = function () { 고른.색 = ""; 그리기(); if (바뀜) 바뀜(); }; c.appendChild(z);
       글자색.forEach(function (k) {
@@ -123,7 +123,7 @@
         b.style.background = "linear-gradient(90deg," + k[1] + " 50%," + k[2] + " 50%)";
         b.onclick = function () { 고른.색 = k[0]; 그리기(); if (바뀜) 바뀜(); }; c.appendChild(b);
       });
-      곳.appendChild(c);
+      if (!o.색없음) 곳.appendChild(c);                     // 색없음 = 제목이 없는 갈래(AI 숏드라마 · 자막만) → 크기만
       if (o.크기칸 && t) {
         곳.appendChild(el("div", "tl-l", "제목 글자 크기"));
         var s = el("div", "tl-c");

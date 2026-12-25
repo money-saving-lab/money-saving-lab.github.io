@@ -564,10 +564,33 @@
       var c1 = el("div", "hp-card"); c1.appendChild(링크칸(m)); sh.appendChild(c1);
       sh.appendChild(걸음(2, "고르기"));
       var c2 = el("div", "hp-card");
-      c2.appendChild(el("div", "hp-lbl", "엔진")); c2.appendChild(나눔([["1", "① 영상자동화"], ["2", "② 통합"], ["3", "③ 빠른한판"]], m.엔진, function (v) { m.엔진 = v; m.후보 = null; 시트다시(); }));
+      c2.appendChild(el("div", "hp-lbl", "엔진")); c2.appendChild(나눔([["1", "① 영상자동화"], ["2", "② 통합"], ["3", "③ 빠른한판"]], m.엔진, function (v) { m.엔진 = v; if (v !== "3") m.피벗 = ""; m.후보 = null; 시트다시(); }));
       c2.appendChild(el("div", "hp-lbl", "대본 결" + (m.엔진 === "3" ? " — 빠른한판은 늘 레퍼런스 결" : "")));
       if (m.엔진 !== "3") c2.appendChild(나눔([["역사", "역사"], ["국뽕경제", "국뽕경제"], ["재테크경제", "재테크경제"]], m.대본, function (v) { m.대본 = v; m.후보 = null; 시트다시(); }));
       c2.appendChild(el("div", "hp-lbl", "채널 (없으면 비워 두세요)")); c2.appendChild(입력("예: 왜랩", m.채널, function (v) { m.채널 = v; }));
+      // 목소리 · 피벗 채널(12/26 PC 바로굽기와 같게) = 목록은 한판에서 한 번만 가져옴 · 안 고르면 만보·피벗 안 씀
+      var 바목 = S.바로목 = S.바로목 || { 성우: null, 피벗: null };
+      m.성우 = m.성우 || ""; m.피벗 = m.피벗 || "";
+      if (바목.성우 === "기다림" || 바목.피벗 === "기다림") c2.appendChild(기다림줄("목소리와 나라별 채널을 가져오는 중", true));
+      else if (바목.성우 && 바목.피벗) {
+        c2.appendChild(el("div", "hp-lbl", "목소리" + (m.피벗 ? " — 나라별 채널을 고르면 그 채널 성우로" : "")));
+        if (!m.피벗) c2.appendChild(고름(바목.성우, m.성우, function (v) { m.성우 = v; }));
+        c2.appendChild(el("div", "hp-lbl", "나라별 채널 (안 써도 됨 · 고르면 빠른한판으로)"));
+        c2.appendChild(고름(바목.피벗, m.피벗, function (v) { m.피벗 = v; if (v) { m.엔진 = "3"; m.후보 = null; } 시트다시(); }));
+      } else {
+        var 목단 = 단추("🎙 목소리 · 나라별 채널 고르기 (가져오기 1~2분)", "sm ghost", function () {
+          바목.성우 = 바목.피벗 = "기다림"; 시트다시();
+          보기("/api/바로굽기", "바로굽기 목소리").then(function (j) {
+            var 목 = (j && j.목소리) || {};
+            바목.성우 = [["", (목.기본 || "만보") + " (기본)"]].concat((목.줄 || []).filter(function (r) { return r.이름 !== 목.기본; }).map(function (r) { return [r.이름, r.이름 + " · " + (r.말 || "")]; })); 시트다시();
+          }, function (e) { 바목.성우 = null; 알림띠(e.message); 시트다시(); });
+          보기("/api/피벗채널", "나라별 채널").then(function (j) {
+            var 채 = (j && j.채널) || {};
+            바목.피벗 = [["", "안 씀"]].concat(Object.keys(채).map(function (k) { var v = 채[k] || {}; return [k, k + " · " + (v.나라 || "") + " · " + (v.성우 || "") + (v.컴 && v.컴 !== "woong" ? " (" + v.컴 + " 컴)" : "")]; })); 시트다시();
+          }, function (e) { 바목.피벗 = null; 알림띠(e.message); 시트다시(); });
+        });
+        목단.style.marginTop = "12px"; c2.appendChild(목단);
+      }
       sh.appendChild(c2);
       sh.appendChild(걸음(3, "제목 고르면 제작"));
       if (m.후보 === "기다림") sh.appendChild(기다림줄("제목을 짓는 중 — 1~3분 걸려요. 닫아도 계속돼요"));
@@ -575,10 +598,29 @@
         m.후보.forEach(function (t) {
           var 제 = typeof t === "string" ? t : (t.제목 || "");
           var p2 = el("button", "hp-pick"); p2.type = "button"; p2.appendChild(el("b", "", 제)); if (t.까닭 || t.한줄) p2.appendChild(el("span", "", t.까닭 || t.한줄));
-          p2.onclick = function () { 명령("바로시작", { 엔진: +m.엔진, 제목: 제, 링크: m.링.trim(), 채널: m.채널, 대본: 결() }, "바로굽기 제작"); m.후보 = null; m.링 = ""; 보냄끝(); };
+          p2.onclick = function () {
+            var 몸 = { 엔진: +m.엔진, 제목: 제, 링크: m.링.trim(), 채널: m.채널, 대본: 결() };
+            if (m.피벗) { 몸.엔진 = String(m.엔진); 몸.피벗 = m.피벗; 하기("/api/바로굽기시작", 몸, "바로굽기 제작"); }   // 피벗 칸은 이름 명령 「바로시작」 에 없음 → 서버 길로
+            else { if (m.성우) 몸.목소리 = m.성우; 명령("바로시작", 몸, "바로굽기 제작"); }
+            m.후보 = null; m.링 = ""; 보냄끝();
+          };
           sh.appendChild(p2);
         });
       }
+      // 여러 편 한꺼번에 예약 = 한 줄에 링크 하나(제목은 첫째 후보로 저절로 · PC 「예약 넣기」 와 같은 길) · 나라별 채널은 이 길에 없음
+      if (S.바로여러) {
+        var c4 = el("div", "hp-card"); c4.appendChild(el("div", "hp-lbl", "링크 여러 개 — 한 줄에 하나씩 (제목은 저절로 골라 차례대로 구워요)"));
+        var 여칸 = 입력("https://…\nhttps://…", S.바로줄 || "", function (v) { S.바로줄 = v; }, "area"); 여칸.style.minHeight = "120px"; c4.appendChild(여칸);
+        if (m.피벗) c4.appendChild(el("div", "hp-s", "나라별 채널은 여러 개 예약에는 안 들어가요."));
+        c4.appendChild(단추("📅 모두 예약에 넣기", "", function () {
+          var 줄들 = (S.바로줄 || "").split(/\s+/).filter(Boolean), 아닌 = 줄들.filter(function (l) { return !링크인가(l); });
+          if (!줄들.length) return 알림띠("링크를 한 줄에 하나씩 넣어 주세요");
+          if (아닌.length) return 알림띠("링크가 아닌 줄이 있어요: " + 아닌[0].slice(0, 30));
+          if (줄들.join("\n").length > 1500) return 알림띠("한 번에 보낼 수 있는 만큼을 넘었어요 — 나눠서 넣어 주세요");
+          하기("/api/예약여러줄", { 줄: 줄들.join("\n"), 엔진: String(m.엔진), 채널: m.채널, 대본: 결(), 목소리: m.성우 }, 줄들.length + "편 예약"); S.바로줄 = ""; S.바로여러 = false; 보냄끝();
+        }));
+        sh.appendChild(c4);
+      } else { var 여 = 단추("📅 링크 여러 개를 한꺼번에 예약", "sm ghost", function () { S.바로여러 = true; 시트다시(); }); 여.style.margin = "6px 0 0"; 여.style.width = "100%"; sh.appendChild(여); }
       끝단추(sh, 단추(m.후보 && m.후보 !== "기다림" ? "↻ 제목 다시 받기" : "🏷 제목 셋 받기", m.후보 ? "ghost" : "go", function () {
         if (m.후보 === "기다림") return;
         if (!링크인가(m.링)) return 알림띠("링크를 먼저 넣어 주세요");
@@ -667,6 +709,14 @@
       if (!길.링크) { var 직 = 단추("🔎 소재를 직접 고르고 싶으면 — 편 목록 열기", "sm ghost", function () { 닫기(); 갈래상세(g); }); 직.style.marginTop = "12px"; c1.appendChild(직); }
       else { var 스 = 단추("🔭 링크가 없으면 — 숏츠 스캐너에서 고르기", "sm ghost", function () { 닫기(); S.탭 = "소재"; 새로(true); }); 스.style.marginTop = "12px"; c1.appendChild(스); }
       sh.appendChild(c1);
+      if (길.링크) {                                       // 해외 쇼츠 세 가지(PC 한판 「해외 쇼츠」 와 같은 칸 = 고름 목록) · 손댄 것만 보냄 · 시트를 새로 열어도 고른 채
+        var 해 = S.해외고름 = S.해외고름 || { 형: "대본", 반전: false, 한국만: false };
+        sh.appendChild(걸음(++n, "만드는 방식")); var c0 = el("div", "hp-card");
+        c0.appendChild(나눔([["대본", "📖 내내 더빙"], ["영상", "🎬 짧은 자막"]], 해.형, function (v) { 해.형 = v; 시트다시(); }));
+        c0.appendChild(el("div", "hp-lbl", "더 고르기 (안 골라도 돼요)")); var 해칩 = el("div", "hp-chips"); 해칩.style.flexWrap = "wrap"; 해칩.style.overflow = "visible";
+        [["반전", "🔄 좌우 반전"], ["한국만", "🇰🇷 한국판만"]].forEach(function (x) { var c = el("button", "hp-chip" + (해[x[0]] ? " on" : ""), x[1]); c.type = "button"; c.onclick = function () { 해[x[0]] = !해[x[0]]; 시트다시(); }; 해칩.appendChild(c); });
+        c0.appendChild(해칩); sh.appendChild(c0);
+      }
       if (틀됨) { sh.appendChild(걸음(++n, "템플릿", "글자색 · 크기까지")); 틀칸(sh, 키); }
       else if (틀없는갈래[키]) { sh.appendChild(걸음(++n, "템플릿")); sh.appendChild(el("div", "hp-s", "이 갈래는 제목 색과 꼴이 정해져 있어요. 고를 것 없이 바로 제작하면 돼요.")); }
       sh.appendChild(걸음(++n, "제작", "누르면 굽기 대기실로 · 「굽는 중」 에서 뺄 수 있어요"));
@@ -676,7 +726,10 @@
           if (!링크인가(m.링)) return 알림띠("링크를 먼저 넣어 주세요");
           var 링 = m.링.trim();
           // 12/26 한판 방 = 해외 쇼츠도 그 편에만 꼴이 붙는 길을 엶 → 이름 명령 「해짜」 {링크, 고른틀} 한 번(저장값은 안 바꿈 · 두 편을 이어 시켜도 안 섞임) · 손 안 댔으면 고른틀을 안 보냄(저장해 둔 꼴)
-          명령("해짜", 틀됨 && 고.만짐 ? { 링크: 링, 고른틀: 고른틀값(고) } : { 링크: 링 }, "해외 쇼츠 제작");
+          var 해몸 = { 링크: 링 }, 고목 = [], 해2 = S.해외고름 || {};
+          if (해2.반전) 고목.push("반전"); if (해2.한국만) 고목.push("한국만"); if (해2.형 === "영상") 고목.push("형=영상");   // 대본형은 기본이라 안 보냄
+          if (고목.length) 해몸.고름 = 고목; if (틀됨 && 고.만짐) 해몸.고른틀 = 고른틀값(고);
+          명령("해짜", 해몸, "해외 쇼츠 제작");
           m.링 = "";
         } else {
           if (길.꼭 && !글) return 알림띠(길.꼭);
@@ -1044,11 +1097,28 @@
       [""].concat(나라들).forEach(function (k) { var c = el("button", "hp-chip" + (k === s.나라 ? " on" : ""), k ? k + " " + 셈[k] : "🌐 전체 " + 모두.length); c.type = "button"; c.onclick = function () { s.나라 = k; s.몇 = 50; S.스크롤["소재"] = 0; 새로(true); }; nc.appendChild(c); });
       b.appendChild(nc);
     }
+    // ①-2 이야기 결 · 골든타임 칩(12/26 PC 스캐너와 같게) — 골든 = 한판 숏츠스캐너.골든 과 같은 셈(올린 지 24~96시간 · 조회 100만↑ 또는 시간당 1만↑)
+    function 골든인가(x) { var 시 = 숫자(x.시간), 조 = 숫자(x.조회); return 시 >= 24 && 시 <= 96 && (조 >= 1e6 || 조 / 시 >= 1e4); }
+    var 나라것 = 모두.filter(function (x) { return !s.나라 || 곳(x) === s.나라; }), 결셈 = {}, 골수 = 0;
+    나라것.forEach(function (x) { if (x.결) 결셈[x.결] = (결셈[x.결] || 0) + 1; if (골든인가(x)) 골수++; });
+    var 결들 = Object.keys(결셈).sort(function (a, c) { return 결셈[c] - 결셈[a]; });
+    if (s.결 && !결셈[s.결]) s.결 = ""; if (s.골든 && !골수) s.골든 = false;
+    if (결들.length > 1 || 골수) {
+      var kc = el("div", "hp-chips");
+      if (골수) { var 골 = el("button", "hp-chip" + (s.골든 ? " on" : ""), "⏰ 골든타임 " + 골수); 골.type = "button"; 골.onclick = function () { s.골든 = !s.골든; s.몇 = 50; 새로(true); }; kc.appendChild(골); }
+      if (결들.length > 1) [""].concat(결들).forEach(function (k) { var c = el("button", "hp-chip" + (k === (s.결 || "") ? " on" : ""), k ? k + " " + 결셈[k] : "이야기 전부"); c.type = "button"; c.onclick = function () { s.결 = k; s.몇 = 50; 새로(true); }; kc.appendChild(c); });
+      b.appendChild(kc);
+    }
+    b.appendChild(입력("🔍 제목·뜻·채널로 찾기", s.찾 || "", function (v) { s.찾 = v; s.몇 = 50; 목록(); }));   // 치는 대로 목록만 다시 그림(자판이 안 닫힘)
     // ② 차례 고르기 ③ 만든 것 숨기기
     b.appendChild(나눔([["배수", "🔥 급등 배수"], ["조회", "👁 조회"], ["최신", "🕐 최신"]], s.차례, function (v) { s.차례 = v; s.몇 = 50; S.스크롤["소재"] = 0; 새로(true); }));
     var 만든수 = 모두.filter(function (x) { return x.만듦; }).length;
     if (만든수) { var 숨 = 단추(s.숨김 ? "👁 만든 것도 보기 (" + 만든수 + "개 숨김)" : "🙈 이미 만든 것 숨기기 (" + 만든수 + "개)", "sm", function () { s.숨김 = !s.숨김; 새로(true); }); 숨.style.margin = "8px 0"; b.appendChild(숨); }
-    var 목 = 모두.filter(function (x) { return (!s.나라 || 곳(x) === s.나라) && !(s.숨김 && x.만듦); });
+    var 곳간 = el("div"); b.appendChild(곳간);
+    function 목록() { 곳간.innerHTML = ""; 목록그리기(곳간); }
+    function 목록그리기(b) {
+    var 낱 = String(s.찾 || "").trim().toLowerCase();
+    var 목 = 나라것.filter(function (x) { return !(s.숨김 && x.만듦) && (!s.결 || x.결 === s.결) && (!s.골든 || 골든인가(x)) && (!낱 || [x.제목, x.원제, x.뜻, x.채널].join(" ").toLowerCase().indexOf(낱) >= 0); });
     function 때값(x) { if (x.시간 !== undefined && x.시간 !== "") return 숫자(x.시간) || 1e9; if (x.올린때) { var d = Date.parse(x.올린때); return isNaN(d) ? 1e9 : (Date.now() - d) / 3600000; } return 1e9; }
     목 = 목.slice().sort(function (x, y) { return s.차례 === "조회" ? 숫자(y.조회) - 숫자(x.조회) : s.차례 === "최신" ? 때값(x) - 때값(y) : 숫자(y.배수) - 숫자(x.배수); });
     b.appendChild(el("div", "hp-p", 목.length + "개" + (s.나라 ? " · " + s.나라 : "") + " · " + ({ 배수: "급등 배수 큰 순", 조회: "조회 많은 순", 최신: "새로 올린 순" })[s.차례]));
@@ -1068,7 +1138,9 @@
       tx.appendChild(el("div", "hp-s", "조회 " + 수(숫자(x.조회)) + " · " + 곳(x) + (x.결 ? " · " + x.결 : "") + (언 ? " · " + 언 : "")));
       t.appendChild(tx); t.onclick = function () { 소재시트(x, s.꼴); }; b.appendChild(t);
     });
-    if (목.length > s.몇) b.appendChild(단추("더 보기 (" + (목.length - s.몇) + "개 남음)", "", function () { s.몇 += 50; 새로(true); }));
+    if (목.length > s.몇) b.appendChild(단추("더 보기 (" + (목.length - s.몇) + "개 남음)", "", function () { s.몇 += 50; 목록(); }));
+    }
+    목록();
     if (s.꼴 === "롱폼" && s.갈래) { var 돌 = 단추("🔄 「" + s.갈래 + "」 스캐너 다시 돌리기", "", function () { 두번(this, function () { 하기("/api/롱폼스캐너돌리기", { 갈래: s.갈래, 화면만: false }, "스캐너 다시 돌리기"); }); }); 돌.style.marginTop = "10px"; b.appendChild(돌); }
   }
   function 소재시트(x, 꼴) {
@@ -1080,10 +1152,10 @@
       sh.appendChild(el("div", "hp-s", "조회 " + 수(x.조회) + (x.배수 ? " · 구독 대비 " + Math.round(x.배수) + "배" : "") + (x.채널 ? " · " + x.채널 : "")));
       var sp = el("div"); sp.style.height = "12px"; sh.appendChild(sp);
       function 가(c, a, 이름) { return function () { 명령(c, a, 이름); 닫기(); S.탭 = "굽는 중"; 새로(true); }; }
-      if (꼴 === "쇼츠") sh.appendChild(단추("🌏 이걸로 해외 쇼츠 만들기", "go", 가("해짜", { 링크: 주소 }, "해외 쇼츠 만들기")));
+      if (꼴 === "쇼츠") sh.appendChild(단추("🌏 이걸로 해외 쇼츠 만들기", "go", function () { S.만.링 = 주소; 닫기(); 해외시트(); }));   // 링크가 채워진 제작 시트(방식 · 템플릿 · 제작)
       else sh.appendChild(단추("🎬 이걸로 롱폼 만들기", "go", 가("롱폼", { 링크: 주소, 요청: "", 길이분: 10, 모양: "롱폼" }, "롱폼 시작")));
       sh.appendChild(줄(
-        단추("⚡ 바로굽기로", "sm", function () { S.만.링 = 주소; S.만.꼴 = "바로"; S.만.후보 = null; 닫기(); S.탭 = "만들기"; S.스크롤["만들기"] = 0; 새로(true); }),
+        단추("⚡ 바로굽기로", "sm", function () { S.만.링 = 주소; S.만.후보 = null; 닫기(); 바로시트(); }),   // 12/26 = 만들기 탭으로만 가고 바로굽기 시트가 안 열리던 것
         단추("📅 예약에", "sm", function () { 명령("예약넣기", { 링크: 주소, 모양: 꼴 === "쇼츠" ? "쇼츠" : "롱폼" }, "예약 넣기"); 닫기(); })));
       var a = el("a", "hp-b", "▶ 원본 영상 보기"); a.href = 주소; a.target = "_blank"; a.rel = "noopener"; a.style.textDecoration = "none"; a.style.marginBottom = "8px"; sh.appendChild(a);
     });
@@ -1359,6 +1431,13 @@
       목.slice(0, 60).forEach(function (x) {
         if (typeof x === "string") return void sh.appendChild(카드(x));
         var c = 카드(x.이름 || x.편 || x.제목 || x.id || "", 키 === "스타일" ? (x.채널 || "") + " · " + (x.갈래 || "") + " · " + (x.글 || x.상태 || "") + (x.한줄 ? " — " + x.한줄 : "") : 키 === "취향" ? (x.때 || "") + " · " + (x.평 || "") + " · " + (x.말 || "") : (x.만든때 || x.때 || "") + " · " + (x.모양 || ""));
+        if (키 === "취향" && x.때) c.appendChild(단추("🗑 이 기록 지우기", "sm ghost", function () { 두번(this, function () { 하기("/api/취향지우기", { 때: x.때, 편: x.편 }, "취향 한 줄 지우기"); st.j = 목.filter(function (y) { return y !== x; }); 시트다시(); }); }));
+        if (키 === "스타일" && x.이름) {
+          if (st.고칠 === x.이름) {
+            c.appendChild(입력("컨셉 한 줄 (편 지침 맨 앞에 들어가요)", st.고칠글, function (v) { st.고칠글 = v; }, "area"));
+            c.appendChild(줄(단추("💾 저장", "sm", function () { if ((st.고칠글 || "").trim().length > 1500) return 알림띠("컨셉이 1,500자를 넘어요 — 줄이거나 PC 한판에서 고쳐 주세요(잘라서 저장하지 않아요)"); 하기("/api/스타일컨셉", { 이름: x.이름, 컨셉: (st.고칠글 || "").trim() }, "컨셉 저장"); x.컨셉 = (st.고칠글 || "").trim(); st.고칠 = ""; 시트다시(); }), 단추("그만", "sm ghost", function () { st.고칠 = ""; 시트다시(); })));
+          } else { if (x.컨셉) c.appendChild(el("div", "hp-s", "컨셉 · " + (x.컨셉.length > 140 ? x.컨셉.slice(0, 140) + "…" : x.컨셉))); c.appendChild(단추("✏ 컨셉 고치기", "sm ghost", function () { st.고칠 = x.이름; st.고칠글 = x.컨셉 || ""; 시트다시(); })); }
+        }
         if (키 === "휴지" && x.id) c.appendChild(단추("↩ 되살리기", "sm", function () { 하기("/api/되살리기", { id: x.id }, "되살리기"); }));
         sh.appendChild(c);
       });

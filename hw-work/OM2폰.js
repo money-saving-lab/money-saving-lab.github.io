@@ -195,8 +195,8 @@
   }
   function 걸음(n, 글, 덤) { var d = el("div", "hp-wz"); d.appendChild(el("b", "", String(n))); d.appendChild(el("span", "", 글)); if (덤) d.appendChild(el("i", "", 덤)); return d; }
   function 만들기탭(b) {
-    var m = S.만, s = S.소 || {}, 목 = 갈래들(), 값 = m.값 = m.값 || {};
-    var 히 = el("div", "hp-hero"); 히.appendChild(el("div", "hp-eb", "OM2 스튜디오")); 히.appendChild(el("div", "hp-h", "무엇을 만들까요"));
+    var m = S.만, s = S.소 || {}, 목 = 갈래들(), 값 = m.값 = m.값 || {}, 요약 = function () {};
+    var 히 =el("div", "hp-hero"); 히.appendChild(el("div", "hp-eb", "OM2 스튜디오")); 히.appendChild(el("div", "hp-h", "무엇을 만들까요"));
     히.appendChild(el("div", "hp-p", "갈래 → 나라 → 소재 → 제작. 노트북 일꾼이 만들어요 · 하루 " + ((s.오늘 && s.오늘.한도) || 6) + "편까지(자동 포함) · 폰에서 OM2 사이트는 열지 마세요")); b.appendChild(히);
     if (s.알림) b.appendChild(카드("🔔 " + (typeof s.알림 === "string" ? s.알림 : JSON.stringify(s.알림)), "", "hot"));
     var 지금 = 목.filter(function (g) { return g.됨 && g.키 === m.갈래; })[0] || 목.filter(function (g) { return g.됨; })[0];
@@ -207,6 +207,17 @@
     목.filter(function (g) { return g.됨; }).forEach(function (g) { gr.appendChild(타일(g, g.키 === m.갈래, function () { m.갈래 = g.키; 새로(true); })); });
     b.appendChild(gr);
     var 새판 = (s.갈래 || []).indexOf("나라인물") >= 0 || !!(s.틀갈래 && s.틀갈래.length);   // 노트북 폰 듣기가 새 판으로 켜졌나(소식 갈래가 12개로 늘어남)
+    // 폰 길이 아직 없는 갈래 = 갈래 바로 밑에 작은 칩으로(12/26 사장님 「제작 버튼 이게 맞아?」 → 제작 단추 아래에 타일이 또 나와 끝처럼 안 보였음)
+    var 잠 = 목.filter(function (g) { return !g.됨; });
+    if (잠.length) {
+      b.appendChild(el("div", "hp-lbl", "준비 중인 갈래"));
+      var 잠칩 = el("div", "hp-chips"); 잠칩.style.flexWrap = "wrap"; 잠칩.style.overflow = "visible";
+      잠.forEach(function (g) {
+        var c = el("button", "hp-chip", (g.아 || "") + " " + g.이름); c.type = "button"; c.style.opacity = ".5";
+        c.onclick = function () { 알림띠(g.이름 + " — 폰 길 준비 중이에요" + (g.까닭 ? " (" + g.까닭 + ")" : " (노트북에서는 만들 수 있어요)")); }; 잠칩.appendChild(c);
+      });
+      b.appendChild(잠칩);
+    }
     var 나 = 지금.나라 || (새판 ? [] : (지금.채널 || []).map(function (n) { return [n, n]; })), 걸 = 1, 나고 = m.나라고름 = m.나라고름 || {};
     var 잠김 = function (x) { return !!x[2] && !새판; }, 열나 = 나.filter(function (x) { return !잠김(x); });
     var 고른나 = 열나.filter(function (x) { return x[0] === 나고[지금.키]; })[0] || 열나[0] || null;
@@ -234,7 +245,7 @@
       }
       var 긴 = k.이름 === "주제", 칸 = el(긴 ? "textarea" : "input", "hp-in"); if (!긴) 칸.type = "text";
       칸.placeholder = k.이름 + (k.꼭 ? " (꼭)" : "") + (k.안내 ? " — " + k.안내 : ""); 칸.value = 내[k.이름] || ""; 칸.maxLength = k.이름 === "링크" ? 300 : 200;
-      칸.oninput = function () { 내[k.이름] = 칸.value; }; 소카.appendChild(칸);
+      칸.oninput = function () { 내[k.이름] = 칸.value; 요약(); }; if (k.이름 === "링크") 칸.style.marginTop = "12px"; 소카.appendChild(칸);
     });
     b.appendChild(소카);
     // 12/26 🎨 템플릿 고르기(사장님 「폰에서 내가 om2한테 시킬 때 템플릿도 고르는 메뉴가 꼭 필요」 · 틀고르기.js) — 1번 「OM2 템플릿」(기본 = 칸을 안 보냄) → 한판 열 가지 + 글자색
@@ -248,11 +259,10 @@
       if (틀고.크기 === "아주크게") 틀고.크기 = "";        // 노트북은 작게·보통·크게만 받음
       b.appendChild(걸음(++걸, "템플릿", "안 고르면 그 갈래 기본 꼴"));
       var 틀곳 = el("div"); b.appendChild(틀곳);
-      HW틀.고르기(틀곳, 틀고, null, { 덧: [["", "기본 꼴", "그 갈래가 지금까지 굽던 꼴"]], 크기칸: true, 크기들: ["작게", "보통", "크게"], 전용: 전용틀[지금.키] || [], 판: 판 && 판 !== "기다림" ? 판 : null, 받는중: 판 === "기다림" ? "이 갈래 전용 템플릿과 진짜 그림을 한판에서 받는 중이에요 (1~2분) · 지금 골라도 돼요" : "" });
+      HW틀.고르기(틀곳, 틀고, function () { 요약(); }, { 덧: [["", "기본 꼴", "그 갈래가 지금까지 굽던 꼴"]], 크기칸: true, 크기들: ["작게", "보통", "크게"], 전용: 전용틀[지금.키] || [], 판: 판 && 판 !== "기다림" ? 판 : null, 받는중: 판 === "기다림" ? "이 갈래 전용 템플릿과 진짜 그림을 한판에서 받는 중이에요 (1~2분) · 지금 골라도 돼요" : "" });
     }
-    b.appendChild(걸음(++걸, "제작", "크레딧이 들어 두 번 눌러요"));
-    var 잠 = 목.filter(function (g) { return !g.됨; });
-    var 고 = 단추("🎬 " + (나이름 ? 나이름 + " · " : "") + 지금.이름 + " 제작 시작", "go", function () {
+    b.appendChild(걸음(++걸, "제작", "이대로 만들어요"));
+    var 고 = 단추("🎬 제작 시작", "go", function () {
       if (나.length > 1 && !고른나) return 알림띠("나라를 골라 주세요");
       if (!새판 && !m.채널) return 알림띠("나라를 골라 주세요");
       var 빠 = 칸들.filter(function (k) { return k.꼭 && !String(내[k.이름] || "").trim(); })[0];
@@ -268,15 +278,40 @@
         명령(새판 ? "" : m.채널, "만들기", 칸, (나이름 ? 나이름 + " · " : "") + 지금.이름 + " 만들기"); 내.주제 = ""; 내.링크 = ""; 내.상품 = ""; S.탭 = "만드는 중"; 새로(true);
       });
     });
-    고.style.marginTop = "8px"; b.appendChild(고);
-    b.appendChild(el("div", "hp-p", "다 되면 「채널숏츠」 로 와요. 줄에 선 편은 「만드는 중」 에서 뺄 수 있어요."));
-    // 폰 길이 아직 없는 갈래 = 노트북에서는 굽지만 폰에서 누르면 거절됨 → 흐린 타일로만 보여 줌(누르면 까닭)
-    if (잠.length) {
-      b.appendChild(el("div", "hp-sec", "곧 폰에서 열리는 갈래 ")); b.lastChild.appendChild(el("i", "", 잠.length + "개 · " + (새판 ? "준비 중" : "지금은 노트북에서만")));
-      var gr2 = el("div", "hp-grid");
-      잠.forEach(function (g) { gr2.appendChild(타일(g, false, function () { 알림띠(g.이름 + " — 폰 길 준비 중이에요" + (g.까닭 ? " (" + g.까닭 + ")" : " (노트북에서는 만들 수 있어요)")); })); });
-      b.appendChild(gr2);
-    }
+    // 누르기 전에 무엇이 만들어지는지 한 장으로(고르거나 적을 때마다 바뀜) → 제작 단추가 화면의 맨 끝
+    //   12/26 사장님 「장르가 많은데 제작시작 이라고 하는 게 좋을 듯」 「응 꾸며죠」 → 단추 글 = 「제작 시작」 하나 · 갈래·나라는 주문 카드 머리에
+    var 주문 = el("div", "hp-card"); 주문.style.cssText = "padding:0;overflow:hidden;border-color:rgba(233,206,143,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 22px 48px rgba(0,0,0,.5),0 0 44px rgba(201,162,75,.12)"; b.appendChild(주문);
+    var 머 = el("div"); 머.style.cssText = "display:flex;align-items:center;gap:14px;padding:18px 18px 16px;background:linear-gradient(120deg,rgba(233,206,143,.2),rgba(233,206,143,.03) 70%)";
+    var 동 = el("span", "", 지금.아 || "🎞"); 동.style.cssText = "flex:none;display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;font-size:26px;background:radial-gradient(circle at 32% 26%,rgba(246,227,176,.34),rgba(201,162,75,.08) 58%,rgba(0,0,0,.35));border:1px solid rgba(233,206,143,.55)";
+    var 머글 = el("div"), 작 = el("div", "", 나이름 || "이번 주문"), 큰 = el("div", "", 지금.이름); 머글.style.cssText = "flex:1;min-width:0";
+    작.style.cssText = "font-size:12.5px;font-weight:800;letter-spacing:.08em;color:#D9B96C"; 큰.style.cssText = "margin-top:2px;font-size:21px;font-weight:900;letter-spacing:-.03em;color:#FBF5E4;word-break:keep-all";
+    머글.appendChild(작); 머글.appendChild(큰); 머.appendChild(동); 머.appendChild(머글);
+    if (지금.걸린분) { var 분 = el("span", "", "약 " + 지금.걸린분 + "분"); 분.style.cssText = "flex:none;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:800;color:#F6E3B0;border:1px solid rgba(233,206,143,.35);background:rgba(0,0,0,.3)"; 머.appendChild(분); }
+    주문.appendChild(머);
+    var 요카 = el("div"); 요카.style.cssText = "padding:8px 18px 4px"; 주문.appendChild(요카);
+    요약 = function () {
+      요카.innerHTML = "";
+      var 줄들 = [];
+      칸들.forEach(function (k) {
+        var v = String(내[k.이름] || "").trim();
+        if (k.고를것) v = (k.고를것.filter(function (o) { return o[0] === v; })[0] || ["", ""])[1];
+        if (k.이름 === "링크" && !v) return;
+        줄들.push([k.이름, v || (k.꼭 ? "아직 안 고름" : "알아서")]);
+      });
+      if (틀보임) {
+        var 받은 = 판 && 판 !== "기다림" ? 판 : null, 전 = (전용틀[지금.키] || []).filter(function (t) { return t[0] === 틀고.템플릿; })[0];
+        줄들.push(["템플릿", 틀고.템플릿 ? (전 ? 전[1] : HW틀.이름(틀고.템플릿, 받은)) + (틀고.색 ? " · " + 틀고.색 : "") + (틀고.크기 ? " · 글자 " + 틀고.크기 : "") : "기본 꼴"]);
+      }
+      줄들.forEach(function (x, i) {
+        var d = el("div"); d.style.cssText = "display:flex;gap:12px;padding:11px 0;font-size:14.5px;line-height:1.45" + (i ? ";border-top:1px solid rgba(255,255,255,.07)" : "");
+        var a = el("span", "", x[0]), c = el("b", "", x[1]); a.style.cssText = "flex:0 0 56px;color:#8d8878"; c.style.cssText = "flex:1;text-align:right;color:" + (x[1] === "아직 안 고름" ? "#ff9c8e" : "#F3EBD6") + ";font-weight:700;word-break:break-word";
+        d.appendChild(a); d.appendChild(c); 요카.appendChild(d);
+      });
+    };
+    요약();
+    고.style.cssText = "width:calc(100% - 28px);margin:10px 14px 0;min-height:62px;font-size:18.5px;border-radius:18px;letter-spacing:.01em"; 주문.appendChild(고);
+    var 끝글 = el("div", "hp-p", "크레딧이 들어 두 번 눌러야 시작돼요 · 오늘 " + ((s.오늘 && s.오늘.쓴) || 0) + "/" + ((s.오늘 && s.오늘.한도) || 6) + "편"); 끝글.style.cssText = "margin:12px 14px 16px;text-align:center;font-size:12.5px"; 주문.appendChild(끝글);
+    var 밑글 = el("div", "hp-p", "다 되면 「채널숏츠」 로 와요. 줄에 선 편은 「만드는 중」 에서 뺄 수 있어요."); 밑글.style.cssText = "margin:14px 4px 0;text-align:center;word-break:keep-all"; b.appendChild(밑글);
   }
 
   // ② 만드는 중

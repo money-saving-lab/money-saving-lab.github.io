@@ -629,7 +629,7 @@
   // 템플릿 고르기 한 묶음(제작 시트·편 굽기 시트가 같이 씀) — 가로 카드 줄 + 글자색 + 크기 + 「크게 한 장 미리 보기」
   //   고 = S.틀고름[키] {템플릿, 색, 크기, 만짐} · 만짐 = 이 화면에서 손댄 적 있음(안 댔으면 갈래에 저장해 둔 꼴 그대로 굽기)
   function 틀고름(키) { var 모음 = S.틀고름 = S.틀고름 || {}; return (모음[키] = 모음[키] || { 템플릿: "", 색: "", 크기: "" }); }
-  function 틀칸(sh, 키) {
+  function 틀칸(sh, 키, 색없음) {                    // 색없음 = 제목이 없는 갈래(AI 숏드라마 · 자막만 바뀜) → 글자색 칸 숨기고 크기만
     var 고 = 틀고름(키), 판 = S.틀판 && S.틀판[키], st = S.틀미리 = S.틀미리 || {}, 곳 = el("div"), 밑 = el("div");
     function 밑그리기() {
       밑.innerHTML = "";
@@ -642,7 +642,7 @@
       }));
     }
     HW틀.고르기(곳, 고, function () { 고.만짐 = 1; 밑그리기(); }, {
-      덧: [["", 키 === "쇼핑" ? "쇼핑 확정 템플릿" : "OM2 템플릿", "지금까지 굽던 꼴 그대로"]], 크기칸: true, 판: 판 && 판.템플릿 ? 판 : null,
+      덧: [["", 키 === "쇼핑" ? "쇼핑 확정 템플릿" : 색없음 ? "알아서" : "OM2 템플릿", 색없음 ? "앞 작품과 다르게 알아서" : "지금까지 굽던 꼴 그대로"]], 크기칸: true, 색없음: !!색없음, 색만: false, 판: 판 && 판.템플릿 ? 판 : null,
       받는중: 판 === "기다림" ? "이 갈래 전용 템플릿과 진짜 그림을 한판에서 받는 중이에요 (1~2분) · 지금 골라도 돼요" : ""
     });
     sh.appendChild(곳); 밑그리기(); sh.appendChild(밑);
@@ -729,7 +729,16 @@
       sh.appendChild(c1);
       sh.appendChild(걸음(2, "길이"));
       sh.appendChild(나눔([["60", "1분"], ["90", "1분 30초"], ["120", "2분"], ["150", "2분 30초"]], st.길이, function (v) { st.길이 = v; 시트다시(); }));
-      sh.appendChild(걸음(3, "제작", "아래 금색 단추"));
+      // 12/26 한판 = 숏드라마 전용 자막 꼴 다섯(풀화면 · 제목 없음 → 글자색 칸 없이 크기만) · 「새로」·「마무리」 몸에 고른틀을 같이 보내면 그 작품에 적혀 마무리까지 이어짐
+      var 드틀 = !!window.HW틀, 드고 = 틀고름("숏드라마");
+      if (드틀) {
+        var 드판 = S.틀판 && S.틀판.숏드라마, 드있 = 드판 === "기다림" || (드판 && 드판.템플릿);
+        sh.appendChild(걸음(3, "자막 꼴", "안 고르면 알아서"));
+        if (드있) 틀칸(sh, "숏드라마", true);
+        else sh.appendChild(단추("🎨 자막 꼴 다섯 가지 가져오기 (1~2분)", "sm ghost", function () { 틀판받기("숏드라마"); 시트다시(); }));
+      }
+      function 드실음(o) { if (드틀 && 드고.만짐) o.고른틀 = 고른틀값(드고); return o; }
+      sh.appendChild(걸음(드틀 ? 4 : 3, "제작", "아래 금색 단추"));
       // 한판 「숏드라마판」 = {작품:[{이름,단계,길이,기획안,이야기판,도는중,오류,곡들,내곡,기록}], 소재후보:[{제목,소재,첫말,뒤집는것,끝말}], 소재도는중} · 일 = 새로·선택·승인·수정·이어·마무리·소재후보·올릴글·곡고르기
       function 일(몸, 이름표) { 하기("/api/숏드라마", 몸, 이름표, function () { setTimeout(가져오기, 60000); }); }
       function 글로(v) { return Array.isArray(v) ? v.map(글로).join(" · ") : v && typeof v === "object" ? Object.keys(v).map(function (k) { return 글로(v[k]); }).join(" · ") : String(v == null ? "" : v); }
@@ -759,7 +768,7 @@
           } else if (x.단계 === "생성 승인") {
             c.appendChild(el("div", "hp-s", "대본·콘티·컷 준비 끝. 영상 만들기는 힉스필드 크레딧이 들어 컴퓨터의 클로드 대화에서 사장님 승인 뒤에 해요."));
             var 복 = 단추("📋 클로드에게 할 말 복사", "sm ghost", function () { 복사("AI숏드라마 「" + x.이름 + "」 이어서 만들어 줘. 크레딧이 얼마나 드는지 먼저 알려 줘."); }); 복.style.marginTop = "10px"; c.appendChild(복);
-          } else if (/합본|화면 확대/.test(x.단계 || "")) { var 마 = 단추("🎬 마무리 (확대·자막·음악)", "sm go", function () { 일({ 일: "마무리", 이름: x.이름 }, x.이름 + " 마무리"); }); 마.style.marginTop = "10px"; c.appendChild(마); }
+          } else if (/합본|화면 확대/.test(x.단계 || "")) { var 마 = 단추("🎬 마무리 (확대·자막·음악)", "sm go", function () { 일(드실음({ 일: "마무리", 이름: x.이름 }), x.이름 + " 마무리"); }); 마.style.marginTop = "10px"; c.appendChild(마); }
           else if (x.단계 !== "완료") { var 이 = 단추("▶ 이어서", "sm go", function () { 일({ 일: "이어", 이름: x.이름 }, x.이름 + " 이어서"); }); 이.style.marginTop = "10px"; c.appendChild(이); }
           if (/합본|화면 확대|완료/.test(x.단계 || "")) {
             var r = 줄(단추("📝 올릴 글 짓기", "sm", function () { 일({ 일: "올릴글", 이름: x.이름 }, x.이름 + " 올릴 글"); })); r.style.marginTop = "10px"; c.appendChild(r);
@@ -781,7 +790,7 @@
       끝단추(sh, 단추("🎬 제작 시작", "go", function () {
         var 글 = st.글.trim(); if (!글) return 알림띠(st.종류 === "대본" ? "대본을 붙여넣어 주세요" : "소재를 한 줄 적어 주세요");
         if (글.length > 1700) return 알림띠("폰에서는 1,700자까지예요 — 긴 대본은 컴퓨터 한판에서 넣어 주세요");
-        하기("/api/숏드라마", { 일: "새로", 종류: st.종류, 글: 글, 길이: +st.길이, 제목: st.이름.trim().slice(0, 40) }, "AI 숏드라마 제작", function (답) { if (답 && 답.됨) { st.글 = ""; st.이름 = ""; setTimeout(가져오기, 60000); } });
+        하기("/api/숏드라마", 드실음({ 일: "새로", 종류: st.종류, 글: 글, 길이: +st.길이, 제목: st.이름.trim().slice(0, 40) }), "AI 숏드라마 제작", function (답) { if (답 && 답.됨) { st.글 = ""; st.이름 = ""; setTimeout(가져오기, 60000); } });
         알림띠("보냈어요 — 기획안 셋이 나오면 이 화면에서 골라요 (몇 분)");
       }));
     }, { 끝닫기: false });
@@ -1164,13 +1173,27 @@
   function 다된탭(b) {
     var 편 = (S.상태 && S.상태.편들) || [];
     b.appendChild(el("div", "hp-h", "다 된 것")); b.appendChild(el("div", "hp-p", "편을 누르면 진행 단계·제목 고르기·카드 짓기·다시 하기가 나와요."));
-    var 기 = 편.filter(function (p) { return p.기다림; });
-    if (기.length) { b.appendChild(el("div", "hp-sec", "✋ 사장님이 골라 주셔야 하는 편")); 기.forEach(function (p) { b.appendChild(편카드(p)); }); }
-    var 끝 = 편.filter(function (p) { return p.다됨 && !p.기다림; }), 중 = 편.filter(function (p) { return !p.다됨 && !p.기다림; });
-    b.appendChild(el("div", "hp-sec", "완성된 편 ")); b.lastChild.appendChild(el("i", "", 끝.length + "편"));
-    if (!끝.length) b.appendChild(el("div", "hp-empty", "아직 없어요"));
-    끝.forEach(function (p) { b.appendChild(편카드(p)); });
-    if (중.length) { b.appendChild(el("div", "hp-sec", "만드는 중")); 중.forEach(function (p) { b.appendChild(편카드(p)); }); }
+    // 12/26 PC 한판 「내 영상」 처럼 찾기 + 거름(전체 · 완성 · 만드는 중 · 걸림·손) — 찾기는 글자를 치는 대로 목록만 다시 그림(칸은 그대로 두어 자판이 안 닫힘)
+    var f = S.다된 = S.다된 || { 찾: "", 거름: "" };
+    var 찾 = 입력("🔍 편 이름으로 찾기", f.찾, function (v) { f.찾 = v; 목록(); }); b.appendChild(찾);
+    var 기 = 편.filter(function (p) { return p.기다림; }), 끝 = 편.filter(function (p) { return p.다됨 && !p.기다림; }), 중 = 편.filter(function (p) { return !p.다됨 && !p.기다림; });
+    b.appendChild(칩줄([["", "전체 " + 편.length], ["끝", "완성 " + 끝.length], ["중", "만드는 중 " + 중.length], ["기", "걸림·손 " + 기.length]], f.거름, function (v) { f.거름 = v; 새로(true); }));
+    var 곳 = el("div"); b.appendChild(곳);
+    function 목록() {
+      곳.innerHTML = "";
+      var 낱 = f.찾.trim().toLowerCase(), 맞 = function (p) { return !낱 || String(편이름(p) || "").toLowerCase().indexOf(낱) >= 0; };
+      var 기2 = 기.filter(맞), 끝2 = 끝.filter(맞), 중2 = 중.filter(맞);
+      if ((!f.거름 || f.거름 === "기") && 기2.length) { 곳.appendChild(el("div", "hp-sec", "✋ 사장님이 골라 주셔야 하는 편")); 기2.forEach(function (p) { 곳.appendChild(편카드(p)); }); }
+      if (!f.거름 || f.거름 === "끝") {
+        곳.appendChild(el("div", "hp-sec", "완성된 편 ")); 곳.lastChild.appendChild(el("i", "", 끝2.length + "편"));
+        if (!끝2.length) 곳.appendChild(el("div", "hp-empty", 낱 ? "찾는 편이 없어요" : "아직 없어요"));
+        끝2.forEach(function (p) { 곳.appendChild(편카드(p)); });
+      }
+      if ((!f.거름 || f.거름 === "중") && 중2.length) { 곳.appendChild(el("div", "hp-sec", "만드는 중")); 중2.forEach(function (p) { 곳.appendChild(편카드(p)); }); }
+      if (f.거름 === "기" && !기2.length) 곳.appendChild(el("div", "hp-empty", "기다리는 편이 없어요"));
+      if (f.거름 === "중" && !중2.length) 곳.appendChild(el("div", "hp-empty", "만드는 중인 편이 없어요"));
+    }
+    목록();
   }
   var 단계들 = ["분석", "대본", "목소리", "장면", "굽기", "완성"];
   function 편시트(p) {

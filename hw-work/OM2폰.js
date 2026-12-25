@@ -133,25 +133,26 @@
   }
   function 채널들() { var 있 = ((S.소 && S.소.채널) || []).map(function (c) { return c.이름; }); return 되는채널.filter(function (n) { return !있.length || 있.indexOf(n) >= 0; }); }
 
-  // 제작 = 한 번 누르면 시작(12/26 06:0x 사장님 「응 그러자」) · 잘못 누름 막이 = 4초 동안 취소 · 화면을 끄거나 다른 앱으로 가면 기다리지 않고 바로 보냄(주문이 사라지지 않게)
-  function 출발글() { return "🎬 시작해요 · " + Math.max(1, Math.ceil((S.출발.끝 - Date.now()) / 1000)) + "초"; }
+  // 제작 = 두 번 눌러야 시작(12/26 08:5x 사장님 「2번누르면 시작이었는데」 → 06:0x 의 「한 번 = 4초 뒤 시작」 을 되돌림) · 첫 누름 뒤 5초 안에 다시 안 누르거나 화면을 나가면 아무것도 안 보냄
+  function 출발글() { return "🎬 한 번 더 누르면 시작 · " + Math.max(1, Math.ceil((S.출발.끝 - Date.now()) / 1000)) + "초"; }
   function 출발(채널, 칸, 이름, 내) {
     if (S.출발) return;
-    S.출발 = { 채널: 채널, 칸: 칸, 이름: 이름, 내: 내, 끝: Date.now() + 4000 };
+    S.출발 = { 채널: 채널, 칸: 칸, 이름: 이름, 내: 내, 끝: Date.now() + 5000 };
     S.출발.시계 = setInterval(function () {
       if (!S.출발) return;
-      if (Date.now() >= S.출발.끝) return 출발보냄();
+      if (Date.now() >= S.출발.끝) return 출발지움();
       var b = document.getElementById("om2-chul"); if (b) b.textContent = 출발글();
     }, 250);
     새로(true);
   }
+  function 출발지움() { if (!S.출발) return; clearInterval(S.출발.시계); S.출발 = null; 새로(true); }
   function 출발보냄() {
     var o = S.출발; if (!o) return;
     clearInterval(o.시계); S.출발 = null;
     명령(o.채널, "만들기", o.칸, o.이름 + " 만들기"); o.내.주제 = ""; o.내.링크 = ""; o.내.상품 = "";
     if (S.탭 === "만들기") S.탭 = "만드는 중"; 새로(true);
   }
-  document.addEventListener("visibilitychange", function () { if (document.hidden) 출발보냄(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) 출발지움(); });
 
   // ① 만들기
   // 12/26 사장님 「om2도 전 갈래를 다 만들 수 있어 · om2노트북한테 물어보고 폰작업실 om2쪽 다시 만들어 · 정치쇼츠(일본)도 만들고 있음」
@@ -321,13 +322,13 @@
     };
     요약();
     var 단꼴 = "width:calc(100% - 28px);margin:10px 14px 0;min-height:62px;font-size:18.5px;border-radius:18px;letter-spacing:.01em";
-    if (S.출발) {                                         // 눌린 뒤 4초 = 같은 자리 단추는 「지금 바로」(두 번 누르던 버릇이어도 한 편만 감) · 밑에 「취소」
+    if (S.출발) {                                         // 첫 누름 뒤 5초 = 같은 자리를 한 번 더 누르면 보냄(한 편만) · 밑에 「취소」 · 그냥 두면 없던 일
       var 바 = 단추("", "go", 출발보냄); 바.id = "om2-chul"; 바.textContent = 출발글(); 바.style.cssText = 단꼴; 주문.appendChild(바);
-      var 취 = 단추("✕ 취소", "red", function () { clearInterval(S.출발 && S.출발.시계); S.출발 = null; 새로(true); 알림띠("취소했어요 — 아무것도 안 보냈어요"); });
+      var 취 = 단추("✕ 취소", "red", function () { 출발지움(); 알림띠("취소했어요 — 아무것도 안 보냈어요"); });
       취.style.cssText = "width:calc(100% - 28px);margin:10px 14px 16px"; 주문.appendChild(취); return;
     }
     고.style.cssText = 단꼴; 주문.appendChild(고);
-    var 끝글 = el("div", "hp-p", "누르면 시작돼요 · 4초 안에는 취소할 수 있어요 · 오늘 " +((s.오늘 && s.오늘.쓴) || 0) + "/" + ((s.오늘 && s.오늘.한도) || 6) + "편"); 끝글.style.cssText = "margin:12px 14px 16px;text-align:center;font-size:12.5px"; 주문.appendChild(끝글);
+    var 끝글 = el("div", "hp-p", "두 번 누르면 시작돼요 · 오늘 " +((s.오늘 && s.오늘.쓴) || 0) + "/" + ((s.오늘 && s.오늘.한도) || 6) + "편"); 끝글.style.cssText = "margin:12px 14px 16px;text-align:center;font-size:12.5px"; 주문.appendChild(끝글);
     var 밑글 = el("div", "hp-p", "다 되면 「채널숏츠」 로 와요. 줄에 선 편은 「만드는 중」 에서 뺄 수 있어요."); 밑글.style.cssText = "margin:14px 4px 0;text-align:center;word-break:keep-all"; b.appendChild(밑글);
   }
 

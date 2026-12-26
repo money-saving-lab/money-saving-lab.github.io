@@ -555,26 +555,103 @@
     ["검수만", "지금 완성본을 스킬의 검수 차례대로 검사하고, 걸린 것과 고칠 것을 숫자와 함께 알려 주세요. 고치지는 말고 보고만."],
     ["썸네일·제목·설명", "이 편의 썸네일 짝 두 벌과 제목 두 개, 설명문을 스킬대로 만들어 보관 폴더에 넣어 주세요."],
     ["저장·뒷정리", "완성본·썸네일·SEO(·쇼츠와 쇼츠 SEO)만 D:\\스타기록실 보관 폴더에 남기고 편 폴더의 찌꺼기를 휴지통으로 정리해 주세요."]];      // PC 한판 연예.js 「맡길말」 과 같은 글
-  var 작업실갈래 = { 연예: { 맡: 맡길말, 예: "한판 클로드에게 말하기 (예: 도입을 더 세게)" } };
+  // 12/27 새벽 사장님 「모든 한판에 다 에이전트 붙이는 거다 · 폰 작업실까지 싹 다 해 놔」(한판 방 덧) = 나머지 갈래 열넷도 같은 부품 · 맡기는 글 둘은 PC 한판 연예.js 「맡김들」 과 같은 글(보관 자리가 갈래마다 달라서)
+  var 맡길말갈래 = [맡길말[0], 맡길말[1],
+    ["썸네일·제목·설명", "이 편의 제목과 올릴 글(필요한 갈래면 썸네일도)을 스킬대로 만들어 편 폴더에 넣어 주세요."],
+    ["저장·뒷정리", "완성본 영상·썸네일·SEO(올릴 글)만 남기고 이 편의 찌꺼기를 뒷정리 스킬대로 휴지통으로 정리해 주세요."]];
+  var 작업실갈래 = { 연예: { 맡: 맡길말, 예: "한판 클로드에게 말하기 (예: 도입을 더 세게)" }, 나머지: { 맡: 맡길말갈래, 예: "한판 클로드에게 말하기 (예: 첫 장면을 더 세게)" },
+    숏드라마: { 맡: 맡길말갈래, 예: "한판 클로드에게 말하기", 두번: true } };      // 두번 = 답 한마디로 크레딧이 나갈 수 있는 갈래 → 답 단추·보내기도 두 번 눌러야 나감(12/26 사장님)
+  // 폰 갈래 키 → 한판 작업실 키(앱\작업실.py 갈래표) · 여기 없는 갈래(게시물)는 편 목록이 안 보임
+  var 작업실키 = { 한판: "한판", 바로굽기: "바로굽기", 해짜: "해짜", 유물: "유물", 쇼핑: "쇼핑", 감동: "감동", 각국인물: "감동", 감동인물: "감동", 급등: "감동", 일본정치: "일본정치", 국뽕: "국뽕",
+    인물이슈: "인물", 정치썰: "정치", 정치: "정치", 동화: "동화", 숏드라마: "숏드라마", 스케치코미디: "스케치", 영드: "영드", 영드짜: "영드" };
   var 감독말 = { 막힘: "🧱 막힘 · 총감독이 봐요", 손기다림: "🙋 답을 기다림", 오류: "✗ 오류", 멈춤: "⏹ 멈춤", 끊김: "⚠ 끊김", 쉼: "💤 쉼", 도는중: "⏳ 일하는 중" };
   function 몇분전(분) { return 분 == null ? "" : 분 < 1 ? "방금" : 분 < 60 ? 분 + "분 전" : 분 < 1440 ? Math.floor(분 / 60) + "시간 전" : Math.floor(분 / 1440) + "일 전"; }
   function 흐름값(x, 길) {                             // 옛 판 한판(흐름 칸 없음)이면 단계 여덟으로
     var n = +x.자리 || 0;
-    if (x.흐름 && x.흐름.length) return { 줄: x.흐름, 지금: +x.지금 };
+    if (x.흐름 && x.흐름.length) return { 줄: x.흐름, 지금: Math.max(0, Math.min(x.흐름.length, +x.지금 || 0)) };
     return { 줄: (길 || ["꾸러미", "대본", "목소리", "꼴 짜기", "시간표", "컷 표", "굽기", "완성"]).map(function (g, i) { return [g, i < n]; }), 지금: n };
   }
   function 흐름한줄(x, f) {
-    var 움 = 몇분전(x.움직임분);
-    return (f.지금 >= f.줄.length ? "모든 단계 끝" : (x.굽는중 ? "굽는 중 · " : "지금 = ") + f.줄[f.지금][0]) + (움 ? " · 마지막 움직임 " + 움 : "");
+    var 움 = 몇분전(x.움직임분), 빈 = f.줄.filter(function (p) { return !p[1]; }).map(function (p) { return p[0]; });      // 빈 = 뒤 단계는 됐는데 가운데가 안 된 것(숏드라마 「영상 만들기」) → 「모든 단계 끝」 이라 하지 않음
+    return (f.지금 >= f.줄.length ? (빈.length ? "아직 빈 단계 = " + 빈.slice(0, 3).join(" · ") + (빈.length > 3 ? " 밖 " + (빈.length - 3) : "") : "모든 단계 끝") : (x.굽는중 ? "굽는 중 · " : "지금 = ") + f.줄[f.지금][0]) + (움 ? " · 마지막 움직임 " + 움 : "");
   }
   function 작업칸(갈래, 이름) {                        // PC 폰작업실.py 자리() 와 같은 셈
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(S.상태통로 + ":작업실:" + 갈래 + ":" + 이름)).then(function (b) {
       return "hwhpv" + Array.prototype.map.call(new Uint8Array(b), function (v) { return ("0" + v.toString(16)).slice(-2); }).join("").slice(0, 20);
     });
   }
+  function 편단추(x, 숫자글, 길, 할일) {                // 편 한 줄 = 이름 · 숫자 · 흐름 막대 · 한판 클로드 한 줄(연예이슈와 나머지 갈래가 같이 씀)
+    var f = 흐름값(x, 길), g = x.감독 || {}, c = el("button", "hp-pick"); c.type = "button";
+    if (x.도는중 || g.도는중 || x.굽는중 || /대기|굽는/.test((x.대기실 && x.대기실.상태) || "")) c.style.borderColor = "rgba(87,227,154,.5)";
+    c.appendChild(el("b", "", x.제목 ? String(x.제목).replace(/_/g, " ") : 편이름(x))); if (숫자글) c.appendChild(el("span", "", 숫자글));
+    var 막 = el("div", "ws-bar"); f.줄.forEach(function (p, i) { 막.appendChild(el("i", i === f.지금 ? "n" : p[1] ? "d" : "")); });
+    if (f.줄.length) { c.appendChild(막); c.appendChild(el("span", "", 흐름한줄(x, f))); }
+    if (g.상태 || g.도는중) c.appendChild(el("span", "", "🤖 " + (g.도는중 ? 감독말.도는중 : 감독말[g.상태] || g.상태) + (g.지금 ? " · " + String(g.지금).replace(/\*\*/g, "").slice(0, 70) : "")));
+    if (x.오류) c.appendChild(el("span", "", "✗ " + x.오류));
+    c.onclick = 할일; return c;
+  }
+  // 🗂 갈래의 편 목록(12/27 새벽) — 시트 안에 한 칸으로 들어감 · 보이는 동안만 다리를 읽음(PC 폰작업실.py 「목록」) · 지난 목록을 먼저 보여 주고 뒤에서 새로 받음
+  //   편칸(시트, 갈래 키, 돌아갈 화면, 모두) = 모두가 아니면 둘만 + 「모두 보기」 · 만들기 칸이 밑으로 밀리지 않게
+  function 편칸(sh, 키, 뒤, 모두) {
+    if (!키) return;
+    var 모 = S.작목 = S.작목 || {}, st = 모[키];
+    if (!st) {
+      st = 모[키] = { 편: null, 때: 0, 본: 0, 산: 0, 알린: 0, 연: 0, 돎: 0, 못: "" };
+      try { var 옛 = JSON.parse(localStorage.getItem("hw_hp_ws") || "{}")[키]; if (옛 && 옛.편) { st.편 = 옛.편; st.때 = 옛.때; } } catch (e) {}
+    }
+    var 곳 = el("div"), 지문 = ""; sh.appendChild(곳); st.곳 = 곳;
+    function 이어짐() { return Date.now() - st.산 < 90000; }
+    function 급한순(x) { var g = x.감독 || {}; return g.도는중 || g.상태 === "손기다림" || g.상태 === "막힘" || x.굽는중 ? 0 : 1; }      // 일하는 중·답을 기다리는 편을 맨 위로
+    function 그림() {
+      if (st.곳 !== 곳) return;
+      var 줄들 = (st.편 || []).map(function (x, i) { return [급한순(x), i, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (v) { return v[2]; });
+      var 이 = 이어짐(), 늦 = !이 && Date.now() - st.연 > 150000, 새 = JSON.stringify([줄들, 이, 늦, st.못, 이 ? 0 : Math.floor((Date.now() - st.때) / 60000)]);
+      if (새 === 지문) return; 지문 = 새;                   // 안 바뀌면 그대로(누르려던 줄이 안 움직이게)
+      곳.innerHTML = ""; var 머 = el("div", "hp-sec", "만든 편 "); if (st.편 && !이) 머.appendChild(el("i", "", 몇분전(Math.floor((Date.now() - st.때) / 60000)) + " 받은 것")); 곳.appendChild(머);
+      if (st.못) 곳.appendChild(el("div", "hp-s", "✗ " + st.못));
+      else if (늦) 곳.appendChild(el("div", "hp-s", "컴퓨터에서 아직 답이 없어요. 컴퓨터나 한판이 꺼져 있을 수 있어요."));
+      else if (!이) 곳.appendChild(기다림줄(st.편 ? "새로 받는 중" : "편 목록을 가져오는 중 (처음엔 30초~1분)", true));
+      if (st.편 && !줄들.length) 곳.appendChild(el("div", "hp-empty", "아직 만든 편이 없어요"));
+      줄들.slice(0, 모두 ? 30 : 2).forEach(function (x) {
+        곳.appendChild(편단추(x, [x.채널, x.완성때 && "완성 " + x.완성때 + (x.완성MB ? " · " + x.완성MB + "MB" : ""), x.대기실 && x.대기실.상태 && "대기실 " + x.대기실.상태].filter(Boolean).join(" · "), null, function () { 작업실(키, x.이름, { 편: x, 뒤: 뒤 }); }));
+      });
+      if (!모두 && 줄들.length > 2) 곳.appendChild(단추("🗂 만든 편 모두 보기 (" + 줄들.length + "편)", "sm ghost", function () { 편목록시트(키, 뒤); }));
+    }
+    function 차례() {
+      st.돎 = 0;
+      if (!st.곳 || !st.곳.isConnected) return;           // 화면을 떠나면 멈춤
+      function 다음(초) { clearTimeout(st.돎); st.돎 = setTimeout(차례, 초); }
+      if (document.hidden) return 다음(3000);
+      if (!S.통로 || !S.열쇠 || !S.상태통로) { st.그림(); return 다음(3000); }
+      if (Date.now() - st.알린 > 100000) {
+        st.알린 = Date.now(); var n = ""; for (var i = 0; i < 12; i++) n += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)];
+        var 몸 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: n, c: "작업실", a: { 일: "목록", 갈래: 키, 이름: "" } });
+        서명(몸).then(function (서) { return H.다리(S.통로, "hp " + 서 + " " + 몸); }).then(function (됨) { if (!됨) st.알린 = 0; }, function () { st.알린 = 0; });
+      }
+      작업칸(키, "*목록").then(function (c) { return 제한(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + c, null, 15); }).then(function (r) { return r.json(); }).then(function (j) {
+        var v = j && j.m ? JSON.parse(j.m) : null; if (!v || v.때 === st.본) return;
+        if (st.본 || Date.now() - v.때 < 90000) st.산 = Date.now();
+        st.본 = v.때; st.못 = v.오류 || "";
+        if (v.목록 && v.때 >= st.때) { st.편 = v.목록; st.때 = v.때; try { var 다 = JSON.parse(localStorage.getItem("hw_hp_ws") || "{}"); 다[키] = { 편: v.목록, 때: v.때 }; localStorage.setItem("hw_hp_ws", JSON.stringify(다)); } catch (e) {} }
+      }).catch(function () {}).then(function () { st.그림(); 다음(이어짐() ? 12000 : 3000); });
+    }
+    st.그림 = 그림; 그림();
+    if (!st.돎) { st.연 = Date.now(); st.돎 = setTimeout(차례, 0); }
+  }
+  function 편목록시트(키, 뒤) {
+    function 여기() { 편목록시트(키, 뒤); }
+    시트("🗂 만든 편", function (sh) {
+      if (뒤) { var b = el("button", "hp-x", "‹"); b.type = "button"; b.title = "돌아가기"; b.onclick = function () { 닫기(); 뒤(); }; sh.querySelector(".hp-shd").insertBefore(b, sh.querySelector(".hp-shd").firstChild); }
+      sh.appendChild(el("div", "hp-s", "편을 누르면 작업실이 열려요. 어디까지 됐는지 보고, 한판 클로드에게 맡기거나 말할 수 있어요."));
+      if (키 === "감동") sh.appendChild(el("div", "hp-s", "나라 감동 · 나라별 인물이슈 · 감동 인물 이슈 · 급등 쇼츠가 여기 함께 있어요."));
+      편칸(sh, 키, 여기, true);
+    }, { 이름: "편목록" });
+    S.시트뒤 = 뒤 || null;
+  }
   function 작업실(갈래, 이름, 옵) {
     옵 = 옵 || {};
-    var 모 = S.작업 = S.작업 || {}, 키 = 갈래 + "|" + 이름, 틀 = 작업실갈래[갈래] || 작업실갈래.연예;
+    var 모 = S.작업 = S.작업 || {}, 키 = 갈래 + "|" + 이름, 틀 = 작업실갈래[갈래] || 작업실갈래.나머지;
+    function 조심(b, 함) { if (틀.두번) 두번(b, 함); else 함(); }
     var st = 모[키] = 모[키] || { 글: "", 보낸: [], 값: null, 본때: 0, 산때: 0, 알린때: 0, 손펼: false };
     var 연때 = Date.now(), 돎 = null, 닫힘 = false, 칸 = {}, 지문 = {};
     st.산때 = 0; st.알린때 = 0;
@@ -623,7 +700,7 @@
         칸.흐름.appendChild(점); 칸.흐름.appendChild(el("div", "ws-m", 흐름한줄(x, f)));
       }
       var 초 = Math.round((Date.now() - 연때) / 1000), 상태 = g.도는중 ? 감독말.도는중 : g.상태 ? (감독말[g.상태] || g.상태) : "아직 맡기지 않음";
-      var 밑 = 오류 ? "✗ " + 오류 : !이 ? "작업실에 잇는 중 · " + 초 + "초째" + (초 > 120 ? " — 컴퓨터나 한판이 꺼져 있을 수 있어요" : " (처음엔 30초~1분)") : g.오류 ? "✗ " + g.오류 : g.지금 || x.오류 || "";
+      var 밑 = 오류 ? "✗ " + 오류 : !이 ? "작업실에 잇는 중 · " + 초 + "초째" + (초 > 120 ? " — 컴퓨터나 한판이 꺼져 있을 수 있어요" : " (처음엔 30초~1분)") : g.오류 ? "✗ " + g.오류 : String(g.지금 || x.오류 || "").replace(/\*\*/g, "");
       if (바뀜("상태", [상태, g.분, 밑, !!g.도는중, 이])) {
         칸.상태.innerHTML = ""; var d0 = el("div"); d0.appendChild(el("b", "", "🤖 한판 클로드 · " + 상태 + (g.분 != null && 이 ? " · " + 몇분전(g.분) : ""))); if (밑) d0.appendChild(el("span", "", 밑)); 칸.상태.appendChild(d0);
         if (g.도는중) { var 멈 = el("button", "", "멈춤"); 멈.type = "button"; 멈.onclick = function () { 두번(멈, function () { 멈.disabled = true; 보내기("멈춤", ""); }); }; 칸.상태.appendChild(멈); }
@@ -639,7 +716,7 @@
         });
         if (물) {
           var q = el("div", "ws-b q", "🙋 " + 물.글), 답칸 = el("div", "ws-a");
-          (물.보기 || []).forEach(function (v) { var b = el("button", "", v); b.type = "button"; b.disabled = 막; b.onclick = function () { 보내기("말", v); }; 답칸.appendChild(b); });
+          (물.보기 || []).forEach(function (v) { var b = el("button", "", v); b.type = "button"; b.disabled = 막; b.onclick = function () { 조심(b, function () { b.disabled = true; 보내기("말", v); }); }; 답칸.appendChild(b); });
           if (!(물.보기 || []).length) q.appendChild(el("em", "", "아래 칸에 답을 적어 주세요")); q.appendChild(답칸); 곳.appendChild(q);
         }
         st.보낸.forEach(function (m) {
@@ -667,13 +744,13 @@
       칸.글.placeholder = g.도는중 ? "일하는 중이에요 — 끝나면 보낼 수 있어요" : 틀.예;
     }
     function 전체다시() { if (S.시트이름 === "작업실") 시트다시(); }
-    시트("🎬 " + 편이름({ 이름: 이름 }), function (sh) {
+    시트("🎬 " + 편이름({ 이름: (옵.편 && 옵.편.제목) || 이름 }), function (sh) {
       sh.classList.add("ws"); 지문 = {}; st.맨밑 = true;
       if (옵.뒤) { var 뒤 = el("button", "hp-x", "‹"); 뒤.type = "button"; 뒤.title = "편 목록"; 뒤.onclick = function () { 닫기(); 옵.뒤(); }; sh.querySelector(".hp-shd").insertBefore(뒤, sh.querySelector(".hp-shd").firstChild); }
       [["흐름", "ws-flow"], ["상태", "ws-st"], ["대화", "ws-log"], ["손", "ws-hand"], ["맡김", "ws-tools"]].forEach(function (o) { 칸[o[0]] = el("div", o[1]); sh.appendChild(칸[o[0]]); });
       칸.손.style.display = "none";
       var 줄1 = el("div", "ws-in"); 칸.글 = 입력(틀.예, st.글, function (v) { st.글 = v; var g = 감(); 칸.보냄.disabled = !v.trim() || !!g.도는중 || 기다릴말(); }, "area"); 칸.글.rows = 1;
-      칸.보냄 = 단추("보내기", "go", function () { var v = st.글.trim(); if (!v) return; st.글 = ""; 칸.글.value = ""; 보내기("말", v); });
+      칸.보냄 = 단추("보내기", "go", function () { if (!st.글.trim()) return; 조심(칸.보냄, function () { var v = st.글.trim(); 칸.보냄._한번 = 0; if (!v) return; st.글 = ""; 칸.글.value = ""; 보내기("말", v); }); });
       줄1.appendChild(칸.글); 줄1.appendChild(칸.보냄); sh.appendChild(줄1);
       setTimeout(그림, 0);
     }, { 끝닫기: false, 이름: "작업실" });
@@ -708,14 +785,7 @@
     }
     function 숫자줄(x) { return [x.말이름, x.채널, x.컷 && "컷 " + x.컷, x.초 && Math.floor(x.초 / 60) + "분 " + (x.초 % 60) + "초", x.표 && "컷 표 " + x.표 + "장", x.대기실 && x.대기실.상태 && "대기실 " + x.대기실.상태].filter(Boolean).join(" · "); }
     function 편줄(x, 길) {                              // 12/27 = 이름 · 흐름 막대 · 한판 클로드 한 줄 → 누르면 작업실
-      var f = 흐름값(x, 길), g = x.감독 || {}, c = el("button", "hp-pick"); c.type = "button";
-      if (x.도는중 || g.도는중 || /대기|굽는/.test((x.대기실 && x.대기실.상태) || "")) c.style.borderColor = "rgba(87,227,154,.5)";
-      c.appendChild(el("b", "", 편이름(x))); c.appendChild(el("span", "", 숫자줄(x)));
-      var 막 = el("div", "ws-bar"); f.줄.forEach(function (p, i) { 막.appendChild(el("i", i === f.지금 ? "n" : p[1] ? "d" : "")); }); c.appendChild(막);
-      c.appendChild(el("span", "", 흐름한줄(x, f)));
-      if (g.상태 || g.도는중) c.appendChild(el("span", "", "🤖 " + (g.도는중 ? 감독말.도는중 : 감독말[g.상태] || g.상태) + (g.지금 ? " · " + String(g.지금).slice(0, 70) : "")));
-      if (x.오류) c.appendChild(el("span", "", "✗ " + x.오류));
-      c.onclick = function () { 작업실열기(x, 길); }; return c;
+      return 편단추(x, 숫자줄(x), 길, function () { 작업실열기(x, 길); });
     }
     function 작업실열기(x, 길) {
       작업실("연예", x.이름, { 편: x, 길: 길, 뒤: 연예시트, 손: function (곳, x2, 다시) { st.손다시 = 다시; 손일(곳, x2, 길); }, 손지문: function (x2) { return [st.보냄[x2.이름] || "", st.묻기]; } });
@@ -782,6 +852,7 @@
     var m = S.만; m.목길 = m.목길 || ""; m.모양 = m.모양 || "롱폼"; m.스타일 = m.스타일 || ""; var st = S.롱폼판 = S.롱폼판 || { 스: null };
     시트("🎬 한판 롱폼", function (sh) {
       sh.appendChild(el("div", "hp-s", "잘 된 영상 링크 하나, 또는 주제 한 줄이면 분석·대본·목소리·굽기까지 이어서 해요."));
+      편칸(sh, "한판", 롱폼시트); sh.appendChild(el("div", "hp-sec", "새로 만들기"));
       sh.appendChild(걸음(1, "소재"));
       var c1 = el("div", "hp-card");
       if (!m.스타일) c1.appendChild(링크칸(m));
@@ -828,6 +899,7 @@
     function 결() { return m.엔진 === "3" ? "레퍼런스" : m.대본; }              // PC 한판과 같음: 엔진 3 = 늘 레퍼런스 결
     시트("⚡ 바로굽기", function (sh) {
       sh.appendChild(el("div", "hp-s", "잘 된 영상 링크 하나 → 제목 셋 → 하나 고르면 옛 엔진 스타일로 50분 안에 구워요."));
+      편칸(sh, "바로굽기", 바로시트); sh.appendChild(el("div", "hp-sec", "새로 만들기"));
       sh.appendChild(걸음(1, "소재"));
       var c1 = el("div", "hp-card"); c1.appendChild(링크칸(m)); sh.appendChild(c1);
       sh.appendChild(걸음(2, "고르기"));
@@ -990,6 +1062,7 @@
     function 스스로() { return !!길.링크 && 급.켬; }
     시트((g.아이콘 || "") + " " + 갈래이름(g), function (sh) {
       if (g.한줄) sh.appendChild(el("div", "hp-s", g.한줄));
+      if (작업실키[키]) { 편칸(sh, 작업실키[키], function () { 제작시트(g); }); sh.appendChild(el("div", "hp-sec", "새로 만들기")); }      // 12/27 갈래를 누르면 만든 편·작업실이 먼저
       var n = 0;
       if (길.링크) { var 길고 = 나눔([["", "🔗 링크 넣기"], ["1", "🔥 스스로 고르기"]], 급.켬 ? "1" : "", function (v) { 급.켬 = !!v; 시트다시(); }); 길고.style.margin = "12px 0 14px"; sh.appendChild(길고); }
       sh.appendChild(나라됨 ?걸음(++n, "나라", "이야기는 한판이 스스로 찾아요") : 걸음(++n, "소재", (길.링크 || 길.꼭) ? "" : "비워 두면 한판이 스스로"));
@@ -1065,6 +1138,7 @@
     if (g.키 === "정치썰" || g.키 === "정치") return 본부시트("정치", "🏛 정치 쇼츠", g);      // 12/23 사장님 「정치프리셋도 만들고 폰에도 추가」
     시트((g.아이콘 || "") + " " + 갈래이름(g), function (sh) {
       if (g.한줄) sh.appendChild(el("div", "hp-s", g.한줄));
+      편칸(sh, 작업실키[g.키], function () { 갈래상세(g); });
       if (g.상태 === "굽기") sh.appendChild(카드("🖥 PC 한판에서 굽는 갈래", "편을 고르는 화면은 PC 한판에 있어요. 폰에서는 소재 찾기까지 돼요.", ""));
       else sh.appendChild(카드("🔧 준비 중", (g.폰 && g.폰.예정) || "PC 한판에서 이 갈래의 굽는 길을 아직 짓고 있어요. 지금은 소재 찾기까지만 돼요.", "hot"));
       if (g.소재) sh.appendChild(단추("🔎 " + g.소재 + " 소재 찾기", "go", function () { 닫기(); 벤치시트(g.소재); }));
@@ -1077,6 +1151,7 @@
     function 가져오기() { st.판 = "기다림"; 시트다시(); 보기("/api/숏드라마판", "AI 숏드라마 판").then(function (j) { st.판 = j || {}; 시트다시(); }, function (e) { st.판 = null; st.못 = e.message; 시트다시(); }); }
     시트("🎭 AI 숏드라마", function (sh) {
       sh.appendChild(el("div", "hp-s", (g && g.폰 && g.폰.말) || "소재 한 줄이면 기획안 → 이야기 → 대본 → 콘티까지 스스로 해요. 영상은 컴퓨터에서 이어서 만들어요."));
+      편칸(sh, "숏드라마", function () { 숏드라마시트(g); }); sh.appendChild(el("div", "hp-sec", "새로 만들기"));
       sh.appendChild(걸음(1, "소재"));
       var c1 = el("div", "hp-card");
       c1.appendChild(나눔([["소재", "소재 한 줄"], ["대본", "다 쓴 대본"]], st.종류, function (v) { st.종류 = v; 시트다시(); }));
@@ -1245,6 +1320,7 @@
       r.style.marginTop = "10px"; return r;
     }
     시트(이름, function (sh) {
+      if (작업실키[(g && g.키) || 키]) { 편칸(sh, 작업실키[(g && g.키) || 키], function () { 본부시트(키, 이름, g); }); sh.appendChild(el("div", "hp-sec", "소재 찾기 · 굽기")); }
       if (틀키) {                                 // 🎨 이 갈래 편을 구울 때 쓸 템플릿(접어 둠 · 펼쳐서 고르면 아래 「굽기 넣기」 에 실림)
         var 고0 = 틀고름(판키(틀키, 틀나())), 틀이름 = 고0.만짐 ? (고0.템플릿 ? (틀나() ? 나라이름[틀나()] + " " : "") + 고른틀이름(틀키, 틀나(), 고0.템플릿) + (고0.색 ? " · " + 고0.색 : "") + (고0.크기 ? " · " + 고0.크기 : "") : "기본 템플릿") : "저장해 둔 꼴 그대로";
         sh.appendChild(단추((st.틀펼 ? "▾ " : "▸ ") + "🎨 템플릿 — " + 틀이름, "sm ghost", function () { st.틀펼 = !st.틀펼; if (st.틀펼) 틀판받기(틀키, 틀나()); 시트다시(); }));

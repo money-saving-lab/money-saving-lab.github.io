@@ -62,22 +62,39 @@
     if (S.폴중) return Promise.resolve();
     S.폴중 = true;
     // 12/22 밤 소식은 두 곳에서 읽어 새 것을 씀 = ① ntfy 상태 통로 ② 구글 다리 「읽기」(ntfy 하루 한도에 걸려도 이어짐)
-    var 엔 = fetch("https://ntfy.sh/" + H.상태통로 + "/json?poll=1&since=12h", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
+    //   12/27 = 둘 가운데 먼저 온 소식을 바로 보이고, 답 없는 연결은 15초에 끊음(전엔 한쪽이 매달리면 소식이 영영 안 와 나라별·스케치가 「준비 중」 으로 남음)
+    var 받음 = 0;
+    function 끊기는(주소, 옵) { var c = window.AbortController ? new AbortController() : null, o = 옵 || {}; if (c) o.signal = c.signal; var t = setTimeout(function () { if (c) c.abort(); }, 15000); return fetch(주소, o).then(function (r) { return r.text(); }).then(function (g) { clearTimeout(t); return g; }, function (e) { clearTimeout(t); throw e; }); }
+    function 넣기(s) {
+      if (!s) return s;
+      받음 = 1; S.없음 = false;
+      var 옛 = S.소;
+      if (옛 && (String(옛.때 || "") > String(s.때 || "") || (String(옛.때 || "") === String(s.때 || "") && (옛._받은 || 0) >= (s._받은 || 0)))) return s;
+      S.소 = s;
+      try { if (s.채널 && s.채널.length) localStorage.setItem("hw_om2_list", JSON.stringify(s.채널)); if (s.갈래 && s.갈래.length) localStorage.setItem("hw_om2_kinds", JSON.stringify({ 갈래: s.갈래, 틀갈래: s.틀갈래 || [] })); } catch (e) {}
+      답맞추기(); 새로(); return s;
+    }
+    var 엔 = 끊기는("https://ntfy.sh/" + H.상태통로 + "/json?poll=1&since=12h", { cache: "no-store" }).then(function (txt) {
       var 끝 = null;
       txt.split(String.fromCharCode(10)).forEach(function (l) { try { var j = JSON.parse(l); if (j.event === "message" && j.message) 끝 = j; } catch (e) {} });
       if (!끝) return null;
-      return (끝.attachment && 끝.attachment.url ? fetch(끝.attachment.url).then(function (r) { return r.text(); }) : Promise.resolve(끝.message)).then(function (글) { var s = JSON.parse(글); s._받은 = 끝.time; return s; });
-    }).catch(function () { return null; });
-    var 구 = (H.다리 && H.다리.주소 ? fetch(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + H.상태통로).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j || !j.m) return null; var s = JSON.parse(j.m); s._받은 = Math.floor((j.w || 0) / 1000); return s;
-    }) : Promise.resolve(null)).catch(function () { return null; });
-    return Promise.all([엔, 구]).then(function (둘) {
-      var s = null;
-      둘.forEach(function (x) { if (x && (!s || String(x.때 || "") > String(s.때 || "") || (String(x.때 || "") === String(s.때 || "") && (x._받은 || 0) > (s._받은 || 0)))) s = x; });
-      if (!s) { S.소 = S.소 || {}; S.없음 = true; return; }
-      S.소 = s; S.없음 = false;
-      try { if (s.채널 && s.채널.length) localStorage.setItem("hw_om2_list", JSON.stringify(s.채널)); } catch (e) {}
+      return (끝.attachment && 끝.attachment.url ? 끊기는(끝.attachment.url) : Promise.resolve(끝.message)).then(function (글) { var s = JSON.parse(글); s._받은 = 끝.time; return s; });
+    }).then(넣기).catch(function () { return null; });
+    var 구 = (H.다리 && H.다리.주소 ? 끊기는(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + H.상태통로).then(function (글) {
+      var j = JSON.parse(글); if (!j || !j.m) return null; var s = JSON.parse(j.m); s._받은 = Math.floor((j.w || 0) / 1000); return s;
+    }) : Promise.resolve(null)).then(넣기).catch(function () { return null; });
+    return Promise.all([엔, 구]).then(function () {
+      if (!받음) { S.소 = S.소 || {}; S.없음 = true; }
     }).catch(function () {}).then(function () { S.폴중 = false; 답맞추기(); 새로(); });
+  }
+  // 12/27 = 소식이 아직 안 왔거나(인터넷·노트북 꺼짐) 갈래 칸이 빈 소식이면, 마지막으로 받은 갈래 목록을 씀 · 한 번도 못 받은 폰 = 노트북이 12/27 00:03 에 보낸 열둘
+  //   진짜 소식이 오면 늘 그것이 이김(노트북이 갈래를 닫으면 폰도 닫힘) · 「소식」 글 자체는 안 건드림(머리의 「일꾼 소식 없음」 은 그대로 보임)
+  var 기본열림 = { 갈래: ["감동", "급등", "이슈", "나라인물", "유물", "인물이슈", "정치", "역사", "국뽕", "동화", "스케치", "쇼핑"], 틀갈래: ["감동", "급등", "이슈", "나라인물", "유물", "인물이슈", "정치", "역사", "국뽕", "동화", "스케치"] };
+  function 갈래소식() {
+    var s = S.소 || {}; if (s.갈래 && s.갈래.length) return s;
+    var 기 = null; try { 기 = JSON.parse(localStorage.getItem("hw_om2_kinds") || "null"); } catch (e) {}
+    if (!기 || !기.갈래 || !기.갈래.length) 기 = 기본열림;
+    var o = {}; for (var k in s) o[k] = s[k]; o.갈래 = 기.갈래; o.틀갈래 = 기.틀갈래 || []; return o;
   }
   function 답맞추기() {
     var 답 = {}; ((S.소 && S.소.답) || []).forEach(function (x) { 답[x.n] = x; });
@@ -198,7 +215,7 @@
     { 키: "쇼핑", 아: "🛒", 이름: "쇼핑쇼츠", 한줄: "상품 하나 · 15~30초", 상태: "준비 중", 채널: [], 칸: [{ 이름: "상품", 안내: "상품 하나를 골라 주세요", 꼭: 1, 고를것: 쇼핑상품 }], 한판키: "쇼핑", 틀없음: 1, 까닭: "노트북에서는 구움 · 폰 길 준비 중" }
   ];
   function 갈래들() {                                    // 표 + 소식 「갈래」(폰 길이 열린 키 목록)로 됨·준비 중을 정함
-    var s = S.소 || {}, 열 = s.갈래 && s.갈래.length ? s.갈래 : null, 있 = {};
+    var s = 갈래소식(), 열 = s.갈래 && s.갈래.length ? s.갈래 : null, 있 = {};
     var 목 = 갈래표.map(function (g) { 있[g.키] = 1; var o = {}; for (var k in g) o[k] = g[k]; o.됨 = 열 ? 열.indexOf(g.키) >= 0 : g.상태 === "됨"; return o; });
     (열 || []).forEach(function (k) { if (!있[k]) 목.push({ 키: k, 아: "🎞", 이름: k, 한줄: "새로 열린 갈래", 채널: 일곱, 나라: 나라일곱, 칸: 주성, 됨: true }); });
     return 목.filter(function (g) { return g.됨; }).concat(목.filter(function (g) { return !g.됨; }));
@@ -213,7 +230,7 @@
   }
   function 걸음(n, 글, 덤) { var d = el("div", "hp-wz"); d.appendChild(el("b", "", String(n))); d.appendChild(el("span", "", 글)); if (덤) d.appendChild(el("i", "", 덤)); return d; }
   function 만들기탭(b) {
-    var m = S.만, s = S.소 || {}, 목 = 갈래들(), 값 = m.값 = m.값 || {}, 요약 = function () {};
+    var m = S.만, s = 갈래소식(), 목 = 갈래들(), 값 = m.값 = m.값 || {}, 요약 = function () {};
     var 히 =el("div", "hp-hero"); 히.appendChild(el("div", "hp-eb", "OM2 스튜디오")); 히.appendChild(el("div", "hp-h", "무엇을 만들까요"));
     히.appendChild(el("div", "hp-p", "갈래 → 나라 → 소재 → 제작. 노트북 일꾼이 만들어요 · 하루 " + ((s.오늘 && s.오늘.한도) || 6) + "편까지(자동 포함) · 폰에서 OM2 사이트는 열지 마세요")); b.appendChild(히);
     if (s.알림) b.appendChild(카드("🔔 " + (typeof s.알림 === "string" ? s.알림 : JSON.stringify(s.알림)), "", "hot"));

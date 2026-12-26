@@ -403,6 +403,7 @@
     var dim = el("div", "hp-dim"), sh = el("div", "hp-sheet");
     dim.onclick = function (e) { if (e.target === dim) 닫기(); };
     // 12/26 머리 = 제목 + × (늘 위에 붙어 있음) · 옵션.끝닫기 false = 맨 아래 「닫기」 대신 제작 단추가 붙는 시트
+    S.시트이름 = (옵션 && 옵션.이름) || "";            // 늦게 온 답이 다른 시트를 다시 그리지 않게(연예시트가 봄)
     S.시트 = dim; S.시트그리기 = function () {
       var 자리 = sh.scrollTop; sh.innerHTML = "";
       var hd = el("div", "hp-shd"); hd.appendChild(el("div", "hp-h", 제목 || "")); var x = el("button", "hp-x", "×"); x.type = "button"; x.title = "닫기"; x.onclick = 닫기; hd.appendChild(x); sh.appendChild(hd);
@@ -457,7 +458,7 @@
     b.appendChild(el("div", "hp-sec", "롱폼"));
     var 판0 = el("div", "hp-grid");
     메.filter(function (x) { return !메뉴밖[x.키]; }).forEach(function (x) {
-      var 됨 = x.상태 === "됨" && !!롱폼길[x.키];
+      var 됨 = !!롱폼길[x.키] && (x.상태 === "됨" || !!먼저연길[x.키]);
       판0.appendChild(타일(x.아이콘, x.키 === "한판" ? "한판 롱폼" : x.이름, x.한줄, 됨 ? (x.메인 ? "메인" : "") : "준비 중", !됨, function () {
         if (됨) 롱폼길[x.키](); else 알림띠(x.이름 + " — PC 한판에서 짓는 중이에요. 길이 열리면 여기서 바로 눌러요.");
       }));
@@ -503,11 +504,93 @@
   var 기본메뉴 = [                                   // 한판 「폰메뉴」 를 아직 못 받았을 때(12/26 한판 값)
     { 키: "한판", 아이콘: "🎬", 이름: "한판 (롱폼)", 한줄: "주제 한 줄이나 링크로 메인 롱폼", 상태: "됨", 메인: true },
     { 키: "바로굽기", 아이콘: "⚡", 이름: "바로굽기", 한줄: "링크 하나로 빠르게 한 편", 상태: "됨" },
-    { 키: "연예이슈", 아이콘: "🌟", 이름: "연예이슈", 한줄: "연예 소식을 롱폼 한 편으로", 상태: "준비 중" },
+    { 키: "연예이슈", 아이콘: "🌟", 이름: "연예이슈", 한줄: "연예 소식을 롱폼 한 편으로", 상태: "됨" },
     { 키: "스포츠이슈", 아이콘: "⚽", 이름: "스포츠이슈", 한줄: "스포츠 소식을 롱폼 한 편으로", 상태: "준비 중" }
   ];
   var 메뉴밖 = { 숏드라마: 1, 쇼츠: 1, 대기실: 1, 예약: 1, 목록: 1 };      // 폰메뉴 가운데 롱폼 묶음이 아닌 것(쇼츠 타일·아래 탭에 이미 있음)
-  var 롱폼길 = { 한판: function () { 롱폼시트(); }, 바로굽기: function () { 바로시트(); } };   // 폰에서 바로 여는 롱폼 길 · 한판이 새 길을 「됨」 으로 열면 여기에 한 줄
+  var 롱폼길 = { 한판: function () { 롱폼시트(); }, 바로굽기: function () { 바로시트(); }, 연예이슈: function () { 연예시트(); } };   // 폰에서 바로 여는 롱폼 길 · 한판이 새 길을 「됨」 으로 열면 여기에 한 줄
+  var 먼저연길 = { 연예이슈: 1 };      // 12/26 한판이 「들어왔다」 고 알렸는데 「폰메뉴」 상태는 아직 「준비 중」 인 길(한판이 「됨」 으로 바꾸면 이 줄은 없어도 됨)
+
+  // 🌟 연예이슈 롱폼 — 한판 「/api/연예판」 = {편:[{이름,말이름,채널,옷,자리(0~8),단계,대기실:{상태},때,표,컷,초,완성때,완성MB,도는중,끝줄,오류}], 꾸러미:[{자리,이름,제목,굽기됨}], 단계들, 말}
+  //   폰에서 되는 일 = 새편·짜기·표·굽기 넷(한판 폰조종 「연예일」) · 대본·목소리·꼴 짜기 = 클로드 대화에서 · 폴더·완성본·컷 표 그림 보기 = PC 에서
+  function 연예시트() {
+    var st = S.연예 = S.연예 || { 판: null, 꾸러미: "", 말: "ko", 이름: "", 보냄: {}, 묻기: "" };
+    function 그림() { if (S.시트이름 === "연예" && !치는중()) 시트다시(); }
+    function 가져오기() {
+      if (st.받는중) return;
+      st.받는중 = true; st.못 = ""; 그림();
+      보기("/api/연예판", "연예이슈 판").then(function (j) { st.받는중 = false; st.판 = j || {}; st.받은때 = Date.now(); 그림(); }, function (e) { st.받는중 = false; st.못 = e.message; 그림(); });
+    }
+    function 일(몸, 이름표, 키) {                      // 답이 올 때까지 같은 편 단추를 감춤(두 번 눌러 두 번 들어가지 않게)
+      st.보냄[키] = 이름표; st.묻기 = ""; 시트다시();
+      하기("/api/연예", 몸, 이름표, function (답) {
+        delete st.보냄[키];
+        if (답 && 답.됨 && 몸.일 === "새편") st.이름 = "";
+        그림(); if (답 && 답.됨) setTimeout(가져오기, 몸.일 === "새편" ? 1000 : 20000);
+      }).then(function (n) { if (!n) { delete st.보냄[키]; 그림(); } });
+    }
+    function 편줄(x, 길) {
+      var n = +x.자리 || 0, 대 = (x.대기실 && x.대기실.상태) || "", 줄섬 = /대기|굽는/.test(대);
+      var c = 카드(편이름(x), [x.말이름, x.채널, x.컷 && "컷 " + x.컷, x.초 && Math.floor(x.초 / 60) + "분 " + (x.초 % 60) + "초", x.표 && "컷 표 " + x.표 + "장", 대 && "대기실 " + 대].filter(Boolean).join(" · "), (x.도는중 || 줄섬) ? "run" : "");
+      if (x.완성때) c.appendChild(el("div", "hp-s", "✅ 완성 " + x.완성때 + (x.완성MB ? " · " + x.완성MB + "MB" : "") + " · 완성본은 컴퓨터에서 봐요"));
+      var 단 = el("div"); 단.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;margin-top:11px";
+      길.forEach(function (g, i) {
+        var k = el("span", "", (i < n ? "✓ " : "") + g);
+        k.style.cssText = "font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;" + (i < n ? "color:#a9a392;background:rgba(255,255,255,.05)" : i === n ? "color:#1b1304;background:linear-gradient(135deg,#C9A24B,#F3DFA6);font-weight:900" : "color:#66625a;border:1px solid rgba(255,255,255,.07)");
+        단.appendChild(k);
+      });
+      c.appendChild(단);
+      function 밑(e) { e.style.marginTop = "12px"; c.appendChild(e); return e; }
+      if (x.오류) 밑(el("div", "hp-s", "✗ " + x.오류));
+      if (x.도는중) { 밑(el("div", "hp-s", "⏳ " + x.도는중 + " 중" + (x.끝줄 ? " · " + x.끝줄 : ""))); return c; }
+      if (st.보냄[x.이름]) { 밑(el("div", "hp-s", "📨 " + st.보냄[x.이름] + " — 보냈어요. 한판의 답을 기다리는 중이에요")); return c; }
+      if (n >= 1 && n <= 3) { 밑(el("div", "hp-s", "💬 " + (길[n] || "") + " — 클로드가 대화에서 하는 단계예요")); return c; }
+      if (n < 4) return c;
+      if (줄섬) { 밑(el("div", "hp-s", "🔥 굽기 대기실에 들어가 있어요 — 「굽는 중」 탭에서 차례를 볼 수 있어요")); return c; }
+      if (st.묻기 === x.이름) {
+        밑(el("div", "hp-t", "컷 표는 보셨나요?"));
+        c.appendChild(el("div", "hp-s", "컷 표 그림은 컴퓨터의 편 폴더에 있어요. 보신 뒤에 넣어 주세요." + (n >= 7 ? " 지금 있는 완성본은 새로 구운 것으로 바뀌어요." : "")));
+        밑(줄(단추("아직이요", "sm ghost", function () { st.묻기 = ""; 시트다시(); }), 단추("봤어요 · 대기실에 넣기", "sm go", function () { 일({ 일: "굽기", 이름: x.이름 }, 편이름(x) + " 굽기", x.이름); })));
+        return c;
+      }
+      밑(줄(단추(n === 4 ? "🧮 시간표 짜기" : "🧮 시간표 다시", n === 4 ? "sm go" : "sm", function () { 일({ 일: "짜기", 이름: x.이름 }, 편이름(x) + " 시간표", x.이름); }),
+        n >= 5 ? 단추(x.표 ? "🧾 컷 표 다시" : "🧾 컷 표 만들기", n === 5 ? "sm go" : "sm", function () { 일({ 일: "표", 이름: x.이름 }, 편이름(x) + " 컷 표", x.이름); }) : null));
+      if (n >= 6) 밑(단추(n >= 7 ? "🔥 다시 굽기 (대기실)" : "🔥 굽기 (대기실)", n === 6 ? "sm go" : "sm", function () { st.묻기 = x.이름; 시트다시(); }));
+      return c;
+    }
+    시트("🌟 연예이슈 롱폼", function (sh) {
+      var 판 = st.판;
+      sh.appendChild(el("div", "hp-s", "꾸러미를 골라 편을 만들면, 대본·목소리·꼴은 클로드가 대화에서 하고 시간표·컷 표·굽기는 여기서 눌러요."));
+      sh.appendChild(el("div", "hp-sec", "만드는 편 "));
+      if (st.받은때) sh.lastChild.appendChild(el("i", "", Math.round((Date.now() - st.받은때) / 60000) + "분 전에 받은 것"));
+      if (st.받는중) sh.appendChild(기다림줄(판 ? "새로 받는 중" : "한판에서 가져오는 중", !!판));
+      if (st.못) sh.appendChild(el("div", "hp-s", "✗ " + st.못));
+      if (판) {
+        var 길 = 판.단계들 || ["꾸러미", "대본", "목소리", "꼴 짜기", "시간표", "컷 표", "굽기", "완성"];
+        (판.편 || []).slice(0, 20).forEach(function (x) { sh.appendChild(편줄(x, 길)); });
+        if (!(판.편 || []).length) sh.appendChild(el("div", "hp-empty", "아직 만든 편이 없어요"));
+      }
+      if (!st.받는중) sh.appendChild(단추(판 ? "↻ 다시 가져오기" : "📥 편 목록 · 꾸러미 가져오기 (1~2분)", "sm ghost", 가져오기));
+      if (!판) { sh.appendChild(단추("닫기", "ghost", 닫기)); return; }
+      var 꾸 = (판.꾸러미 || []).filter(function (k) { return k.굽기됨; }).concat((판.꾸러미 || []).filter(function (k) { return !k.굽기됨; }));      // 재료까지 있는 것을 앞에(처음 골라지는 것)
+      sh.appendChild(el("div", "hp-sec", "새 편"));
+      if (!꾸.length) { sh.appendChild(el("div", "hp-empty", "꾸러미가 아직 없어요")); sh.appendChild(단추("닫기", "ghost", 닫기)); return; }
+      if (!꾸.some(function (k) { return k.자리 === st.꾸러미; })) st.꾸러미 = 꾸[0].자리;
+      var c1 = el("div", "hp-card");
+      c1.appendChild(el("div", "hp-lbl", "꾸러미"));
+      c1.appendChild(고름(꾸.map(function (k) { return [k.자리, (k.굽기됨 ? "" : "(재료 없음) ") + (k.제목 || k.이름)]; }), st.꾸러미, function (v) { st.꾸러미 = v; }));
+      c1.appendChild(el("div", "hp-lbl", "말"));
+      var 말 = 판.말 || { ko: "한국어", ja: "일본어", en: "영어" };
+      c1.appendChild(나눔(Object.keys(말).map(function (k) { return [k, 말[k]]; }), st.말, function (v) { st.말 = v; 시트다시(); }));
+      c1.appendChild(el("div", "hp-lbl", "편 이름"));
+      c1.appendChild(입력("예: 리센느 (비우면 꾸러미 이름으로)", st.이름, function (v) { st.이름 = v; }));
+      sh.appendChild(c1);
+      끝단추(sh, st.보냄["새편"] ? el("div", "hp-s", "📨 새 편 — 보냈어요. 한판의 답을 기다리는 중이에요") : 단추("🌟 새 편 만들기", "go", function () {
+        일({ 일: "새편", 꾸러미: st.꾸러미, 말: st.말, 이름: st.이름.trim().slice(0, 40) }, "연예이슈 새 편", "새편");
+      }));
+    }, { 끝닫기: false, 이름: "연예" });
+    if (S.통로 && (!st.판 || Date.now() - (st.받은때 || 0) > 180000)) 가져오기();
+  }
 
   // 🎬 한판 롱폼 — 한 장: ① 소재(링크·한 줄 요청) ② 고르기(길이·목소리·모양·채널 스타일) ③ 제작/예약
   var 롱길이 = [["0", "알아서"], ["6", "6분"], ["8", "8분"], ["9", "9분"], ["10", "10분"], ["12", "12분"], ["15", "15분"], ["20", "20분"], ["25", "25분"], ["30", "30분"]];

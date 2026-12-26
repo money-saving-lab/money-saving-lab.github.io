@@ -162,6 +162,7 @@
     ".ws-log{flex:1;min-height:90px;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:9px}" +
     ".ws-b{align-self:flex-start;max-width:88%;padding:10px 13px;border-radius:16px 16px 16px 5px;background:rgba(255,255,255,.065);font-size:14.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:#ece6d8}.ws-b em{display:block;font-style:normal;font-size:10.5px;opacity:.6;margin-top:4px}" +
     ".ws-b.me{align-self:flex-end;border-radius:16px 16px 5px 16px;background:linear-gradient(135deg,#C9A24B,#EBD08E);color:#1b1304;font-weight:600}.ws-b.me.w{opacity:.72}.ws-b.me.x{background:#3a1916;color:#ffb3a8}" +
+    ".ws-b.bk{max-width:100%;background:rgba(255,90,70,.12);border:1px solid rgba(255,120,104,.4);color:#ffb3a8}" +
     ".ws-b.al{max-width:100%;padding:3px 9px;border-radius:8px;background:rgba(47,227,138,.1);color:#8fe8bb;font-size:12.5px}.ws-b.al em{display:inline;margin-left:6px}.ws-b.q{max-width:100%;background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.35);color:#ffe9b0}" +
     ".ws-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ws-a button{min-height:44px;padding:8px 16px;border-radius:13px;border:0;background:#F6E3B0;color:#1b1304;font:inherit;font-size:14px;font-weight:800}.ws-a button[disabled]{opacity:.45}" +
     ".ws-hand{flex:none;max-height:42%;overflow-y:auto;padding:4px 14px 12px;border-top:1px solid rgba(255,255,255,.06)}.ws-tools{flex:none;border-top:1px solid rgba(255,255,255,.06);padding:9px 0 0}.ws-tools .hp-chips{margin:0;padding:0 14px 8px}.ws-tools .hp-chip{font-size:13px;padding:8px 13px}.ws-tools .hp-chip[disabled]{opacity:.4}" +
@@ -555,7 +556,7 @@
     ["썸네일·제목·설명", "이 편의 썸네일 짝 두 벌과 제목 두 개, 설명문을 스킬대로 만들어 보관 폴더에 넣어 주세요."],
     ["저장·뒷정리", "완성본·썸네일·SEO(·쇼츠와 쇼츠 SEO)만 D:\\스타기록실 보관 폴더에 남기고 편 폴더의 찌꺼기를 휴지통으로 정리해 주세요."]];      // PC 한판 연예.js 「맡길말」 과 같은 글
   var 작업실갈래 = { 연예: { 맡: 맡길말, 예: "한판 클로드에게 말하기 (예: 도입을 더 세게)" } };
-  var 감독말 = { 손기다림: "🙋 답을 기다림", 오류: "✗ 오류", 멈춤: "⏹ 멈춤", 끊김: "⚠ 끊김", 쉼: "💤 쉼", 도는중: "⏳ 일하는 중" };
+  var 감독말 = { 막힘: "🧱 막힘 · 총감독이 봐요", 손기다림: "🙋 답을 기다림", 오류: "✗ 오류", 멈춤: "⏹ 멈춤", 끊김: "⚠ 끊김", 쉼: "💤 쉼", 도는중: "⏳ 일하는 중" };
   function 몇분전(분) { return 분 == null ? "" : 분 < 1 ? "방금" : 분 < 60 ? 분 + "분 전" : 분 < 1440 ? Math.floor(분 / 60) + "시간 전" : Math.floor(분 / 1440) + "일 전"; }
   function 흐름값(x, 길) {                             // 옛 판 한판(흐름 칸 없음)이면 단계 여덟으로
     var n = +x.자리 || 0;
@@ -633,8 +634,8 @@
         if (물) for (var k = 대.length - 1; k >= 0; k--) if (대[k].누구 === "물음" && 대[k].글 === 물.글) { 대.splice(k, 1); break; }      // 지금 답할 물음은 맨 밑 노란 칸에 한 번만
         if (g.앞잘림) 곳.appendChild(el("div", "hp-s", "앞의 말은 컴퓨터 작업실에서 볼 수 있어요"));
         대.forEach(function (m) {
-          var 꼴 = m.누구 === "사장님" ? " me" : m.누구 === "알림" ? " al" : m.누구 === "물음" ? " q" : "";
-          var b = el("div", "ws-b" + 꼴, (꼴 === " al" ? "✓ " : 꼴 === " q" ? "🙋 " : "") + String(m.글 || "").replace(/\*\*/g, "")); if (m.때) b.appendChild(el("em", "", m.때)); 곳.appendChild(b);
+          var 꼴 = m.누구 === "사장님" ? " me" : m.누구 === "알림" ? " al" : m.누구 === "물음" ? " q" : m.누구 === "막힘" ? " bk" : "";      // 막힘 = 두 번 실패해 총감독(한판 방)이 받아 고치는 것
+          var b = el("div", "ws-b" + 꼴, (꼴 === " al" ? "✓ " : 꼴 === " q" ? "🙋 " : 꼴 === " bk" ? "🧱 막힘 · " : "") + String(m.글 || "").replace(/\*\*/g, "")); if (m.때) b.appendChild(el("em", "", m.때)); 곳.appendChild(b);
         });
         if (물) {
           var q = el("div", "ws-b q", "🙋 " + 물.글), 답칸 = el("div", "ws-a");

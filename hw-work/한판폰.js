@@ -468,8 +468,46 @@
   function 복사(글) { try { navigator.clipboard.writeText(글).then(function () { 알림띠("주소를 복사했어요"); }, function () { 알림띠(글); }); } catch (e) { 알림띠(글); } }
   function 쇼판가져오기(조용히) {
     if (S.쇼판중) return; S.쇼판중 = true; S.쇼판물음 = Date.now(); if (!조용히) 새로(true);
-    보기("/api/쇼츠판", "쇼츠 본부 목록", 조용히).then(function (j) { S.쇼판중 = false; if (j && j.갈래) { S.쇼판 = j; S.쇼판받음 = Date.now(); try { localStorage.setItem("hw_hp_shorts", JSON.stringify({ 때: Date.now(), 갈래: j.갈래, 소재길: j.소재길, 채굴: j.채굴, 장부: j.장부, 폰메뉴: j.폰메뉴 })); } catch (e) {} } 새로(); 시트다시(); }, function () { S.쇼판중 = false; 새로(); });
+    빠른판("쇼츠판", function (j, 때) {
+      if (!j || !j.갈래) return;
+      S.쇼판 = j; S.쇼판받음 = 때; try { localStorage.setItem("hw_hp_shorts", JSON.stringify({ 때: 때, 갈래: j.갈래, 소재길: j.소재길, 채굴: j.채굴, 장부: j.장부, 폰메뉴: j.폰메뉴 })); } catch (e) {}
+    }).then(function () { S.쇼판중 = false; 새로(); if (S.시트 && !S.시트이름 && !치는중()) 시트다시(); }, function () { S.쇼판중 = false; 새로(); });
   }
+  // 12/27 아침 = 통째 판도 작업실과 같은 빠른 길로 받음(전엔 폰조종 「보기」 1~2분 · 그동안 뒤의 신호까지 밀림) · PC 가 10분마다 미리 적어 두어 보통 1~2초 · 앱을 열면 이 신호가 PC 폰작업실을 미리 깨움
+  function 목록신호(갈래) {
+    var n = ""; for (var i = 0; i < 12; i++) n += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)];
+    var 몸 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: n, c: "작업실", a: { 일: "목록", 갈래: 갈래, 이름: "", 판: 판번호 } });
+    return 서명(몸).then(function (서) { return H.다리(S.통로, "hp " + 서 + " " + 몸); }).then(function (됨) { return !!됨; }, function () { return false; });
+  }
+  function 목록읽기(갈래) {
+    return 작업칸(갈래, "*목록").then(function (c) { return 제한(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + c, null, 15); }).then(function (r) { return r.json(); }).then(function (j) { return j && j.m ? JSON.parse(j.m) : null; });
+  }
+  function 빠른판(이름, 받음) {
+    var 연때 = Date.now(), 본 = 0; 목록신호(이름);
+    return new Promise(function (풀, 못) {
+      (function 받기() {
+        목록읽기(이름).catch(function () { return null; }).then(function (v) {
+          if (v && v.때 !== 본 && v.판) { var 새 = 본 || v.때 > 연때 - 600000; 본 = v.때; 받음(v.판, v.때); if (새) return 풀(); }      // 10분 안에 미리 적어 둔 것이면 그것으로 끝
+          if (Date.now() - 연때 > 150000) return 못(new Error("컴퓨터에서 아직 답이 없어요"));
+          setTimeout(받기, 3000);
+        });
+      })();
+    });
+  }
+  // 🔢 판 번호(12/27 아침 · 한판 방 부탁 「폰이 지금 몇 판인지 보이면」) = sw.js 의 V 와 늘 같이 올림 · 앱을 안 닫고 두면 옛 화면이 며칠 남으므로 새 판이 나오면 누르는 줄을 띄움
+  var 판번호 = "v100";
+  function 새판보기() {
+    if (Date.now() - (S.판본때 || 0) < 600000) return; S.판본때 = Date.now();
+    제한("sw.js", { cache: "no-store" }, 10).then(function (r) { return r.text(); }).then(function (t) {
+      var m = /V = "hwwork-v(\d+)"/.exec(t), 눌 = ""; try { 눌 = localStorage.getItem("hw_hp_newv") || ""; } catch (e) {}
+      if (m && +m[1] > +판번호.slice(1) && 눌 !== m[1]) { S.새판 = m[1]; 새로(); }
+    }).catch(function () {});
+  }
+  function 새판열기() {                                 // 저장본을 비우고 새 파일을 받은 뒤 다시 엶 · 한 번 눌렀는데도 옛 판이면 같은 줄을 또 띄우지 않음
+    try { localStorage.setItem("hw_hp_newv", S.새판); } catch (e) {}
+    Promise.all(["./", "sw.js", "숏츠.js", "한판폰.js", "OM2폰.js", "틀고르기.js", "OM2틀.js"].map(function (u) { return 제한(u, { cache: "reload" }, 15).catch(function () {}); })).then(function () { location.reload(); });
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && S.판 && S.판.isConnected) 새판보기(); });
   // 12/27 = 폰에 남은 지난 목록이 기본갈래 값(기본갈래때)보다 옛것이면, 그 목록에 없거나 닫혀 있던 갈래를 기본갈래 것으로 채움 · 이번에 받은 목록·더 새 목록은 그대로
   var 기본갈래때 = 1798299000000;                    // 2026-12-27 00:30 한국 — 기본갈래 값을 새로 맞추면 이 때도 같이
   function 쇼츠목록() {
@@ -486,7 +524,9 @@
     if (S.통로 && !S.쇼판중 && Date.now() - (S.쇼판받음 || 0) > 1800000 && Date.now() - (S.쇼판물음 || 0) > 90000) 쇼판가져오기(true);
     // 12/26 새 판 (사장님 「고급지고 있어 보이게 · 조작은 편하게 · 갈래 고르고 → 템플릿(글씨 크기·색) → 제작 누르면 끝 · 롱폼도 마찬가지 · 모든 기능」)
     //   짜임 = PC 한판 메뉴 차례: 롱폼(한판 롱폼 · 바로굽기 · 연예이슈 · 스포츠이슈 = 한판 「폰메뉴」 그대로) → 쇼츠 갈래 타일(한판 목록 그대로 저절로 늘어남) → 소재 찾기
-    var 히 = el("div", "hp-hero"); 히.appendChild(el("div", "hp-eb", "HW 한판 스튜디오")); 히.appendChild(el("div", "hp-h", "무엇을 만들까요")); 히.appendChild(el("div", "hp-p", "누르고 · 고르고 · 제작. 세 번이면 끝나요.")); b.appendChild(히);
+    새판보기();
+    if (S.새판) b.appendChild(단추("🆕 새 화면(v" + S.새판 + ")이 나왔어요 · 눌러서 바꾸기", "go", function () { this.disabled = true; this.textContent = "새 화면을 받는 중…"; 새판열기(); }));
+    var 히 = el("div", "hp-hero"); 히.appendChild(el("div", "hp-eb", "HW 한판 스튜디오 · " + 판번호)); 히.appendChild(el("div", "hp-h", "무엇을 만들까요")); 히.appendChild(el("div", "hp-p", "누르고 · 고르고 · 제작. 세 번이면 끝나요.")); b.appendChild(히);
     var 메 = (S.쇼판 && S.쇼판.폰메뉴 && S.쇼판.폰메뉴.length) ? S.쇼판.폰메뉴 : 기본메뉴;
     b.appendChild(el("div", "hp-sec", "롱폼"));
     var 판0 = el("div", "hp-grid");
@@ -592,12 +632,13 @@
   }
   // 🗂 갈래의 편 목록(12/27 새벽) — 시트 안에 한 칸으로 들어감 · 보이는 동안만 다리를 읽음(PC 폰작업실.py 「목록」) · 지난 목록을 먼저 보여 주고 뒤에서 새로 받음
   //   편칸(시트, 갈래 키, 돌아갈 화면, 모두) = 모두가 아니면 둘만 + 「모두 보기」 · 만들기 칸이 밑으로 밀리지 않게
-  function 편칸(sh, 키, 뒤, 모두) {
-    if (!키) return;
+  //   옵(12/27 아침 · 연예이슈) = {숫자: 편 한 줄 숫자 글, 열기: 편을 눌렀을 때, 받은뒤: 새로 받을 때마다} · st.덤 = 편 목록과 같이 온 것(꾸러미·단계들·말)
+  function 편칸(sh, 키, 뒤, 모두, 옵) {
+    if (!키) return; 옵 = 옵 || {};
     var 모 = S.작목 = S.작목 || {}, st = 모[키];
     if (!st) {
       st = 모[키] = { 편: null, 때: 0, 본: 0, 산: 0, 알린: 0, 연: 0, 돎: 0, 못: "" };
-      try { var 옛 = JSON.parse(localStorage.getItem("hw_hp_ws") || "{}")[키]; if (옛 && 옛.편) { st.편 = 옛.편; st.때 = 옛.때; } } catch (e) {}
+      try { var 옛 = JSON.parse(localStorage.getItem("hw_hp_ws") || "{}")[키]; if (옛 && 옛.편) { st.편 = 옛.편; st.때 = 옛.때; st.덤 = 옛.덤; } } catch (e) {}
     }
     var 곳 = el("div"), 지문 = ""; sh.appendChild(곳); st.곳 = 곳;
     function 이어짐() { return Date.now() - st.산 < 90000; }
@@ -613,7 +654,7 @@
       else if (!이) 곳.appendChild(기다림줄(st.편 ? "새로 받는 중" : "편 목록을 가져오는 중 (처음엔 30초~1분)", true));
       if (st.편 && !줄들.length) 곳.appendChild(el("div", "hp-empty", "아직 만든 편이 없어요"));
       줄들.slice(0, 모두 ? 30 : 2).forEach(function (x) {
-        곳.appendChild(편단추(x, [x.채널, x.완성때 && "완성 " + x.완성때 + (x.완성MB ? " · " + x.완성MB + "MB" : ""), x.대기실 && x.대기실.상태 && "대기실 " + x.대기실.상태].filter(Boolean).join(" · "), null, function () { 작업실(키, x.이름, { 편: x, 뒤: 뒤 }); }));
+        곳.appendChild(편단추(x, 옵.숫자 ? 옵.숫자(x) : [x.채널, x.완성때 && "완성 " + x.완성때 + (x.완성MB ? " · " + x.완성MB + "MB" : ""), x.대기실 && x.대기실.상태 && "대기실 " + x.대기실.상태].filter(Boolean).join(" · "), (st.덤 || {}).단계들, function () { if (옵.열기) 옵.열기(x); else 작업실(키, x.이름, { 편: x, 뒤: 뒤 }); }));
       });
       if (!모두 && 줄들.length > 2) 곳.appendChild(단추("🗂 만든 편 모두 보기 (" + 줄들.length + "편)", "sm ghost", function () { 편목록시트(키, 뒤); }));
     }
@@ -623,20 +664,16 @@
       function 다음(초) { clearTimeout(st.돎); st.돎 = setTimeout(차례, 초); }
       if (document.hidden) return 다음(3000);
       if (!S.통로 || !S.열쇠 || !S.상태통로) { st.그림(); return 다음(3000); }
-      if (Date.now() - st.알린 > 100000) {
-        st.알린 = Date.now(); var n = ""; for (var i = 0; i < 12; i++) n += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)];
-        var 몸 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: n, c: "작업실", a: { 일: "목록", 갈래: 키, 이름: "" } });
-        서명(몸).then(function (서) { return H.다리(S.통로, "hp " + 서 + " " + 몸); }).then(function (됨) { if (!됨) st.알린 = 0; }, function () { st.알린 = 0; });
-      }
-      작업칸(키, "*목록").then(function (c) { return 제한(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + c, null, 15); }).then(function (r) { return r.json(); }).then(function (j) {
-        var v = j && j.m ? JSON.parse(j.m) : null; if (!v || v.때 === st.본) return;
+      if (Date.now() - st.알린 > 100000) { st.알린 = Date.now(); 목록신호(키).then(function (됨) { if (!됨) st.알린 = 0; }); }
+      목록읽기(키).then(function (v) {
+        if (!v || v.때 === st.본) return;
         if (st.본 || Date.now() - v.때 < 90000) st.산 = Date.now();
         st.본 = v.때; st.못 = v.오류 || "";
-        if (v.목록 && v.때 >= st.때) { st.편 = v.목록; st.때 = v.때; try { var 다 = JSON.parse(localStorage.getItem("hw_hp_ws") || "{}"); 다[키] = { 편: v.목록, 때: v.때 }; localStorage.setItem("hw_hp_ws", JSON.stringify(다)); } catch (e) {} }
-      }).catch(function () {}).then(function () { st.그림(); 다음(이어짐() ? 12000 : 3000); });
+        if (v.목록 && v.때 >= st.때) { st.편 = v.목록; st.때 = v.때; st.덤 = v.덤; try { var 다 = JSON.parse(localStorage.getItem("hw_hp_ws") || "{}"); 다[키] = { 편: v.목록, 때: v.때, 덤: v.덤 }; localStorage.setItem("hw_hp_ws", JSON.stringify(다)); } catch (e) {} }
+      }).catch(function () {}).then(function () { if (st.받은뒤) st.받은뒤(); st.그림(); 다음(이어짐() ? 12000 : 3000); });
     }
-    st.그림 = 그림; 그림();
-    if (!st.돎) { st.연 = Date.now(); st.돎 = setTimeout(차례, 0); }
+    st.그림 = 그림; st.받은뒤 = 옵.받은뒤 || null; 그림();
+    if (!st.돎) { st.연 = Date.now(); if (Date.now() - st.알린 > 15000) st.알린 = 0; st.돎 = setTimeout(차례, 0); }      // 화면을 새로 열면 바로 알림(PC 는 편을 열면 목록 보기를 멈춤)
   }
   function 편목록시트(키, 뒤) {
     function 여기() { 편목록시트(키, 뒤); }
@@ -665,7 +702,7 @@
       m.상 = "보냄"; m.때 = Date.now();
       if (일 === "보기") st.알린때 = Date.now(); else if (!옛) { st.보낸.push(m); st.맨밑 = true; }
       if (!S.통로 || !S.열쇠) { m.상 = "못"; if (일 === "보기") st.알린때 = 0; 그림(); return; }
-      var 몸 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: m.n, c: "작업실", a: { 일: 일, 갈래: 갈래, 이름: 이름, 글: 글 || "" } });
+      var 몸 = JSON.stringify({ t: Math.floor(Date.now() / 1000), n: m.n, c: "작업실", a: { 일: 일, 갈래: 갈래, 이름: 이름, 글: 글 || "", 판: 판번호 } });
       if (몸.length > 1950) { m.상 = "거절"; m.까 = "글이 너무 길어요(1,700자쯤까지) — 나눠서 보내 주세요"; st.글 = 글; 전체다시(); return; }
       그림();
       서명(몸).then(function (서) { return H.다리(S.통로, "hp " + 서 + " " + 몸); }).then(function (됨) { m.상 = 됨 ? "닿는중" : "못"; if (!됨 && 일 === "보기") st.알린때 = 0; }, function () { m.상 = "못"; if (일 === "보기") st.알린때 = 0; })
@@ -767,26 +804,19 @@
   }
 
   function 연예시트() {
-    var st = S.연예 = S.연예 || { 판: null, 꾸러미: "", 말: "ko", 이름: "", 보냄: {}, 묻기: "" };
-    if (!st.판) try { var 옛판 = JSON.parse(localStorage.getItem("hw_hp_ent") || "null"); if (옛판 && 옛판.판) { st.판 = 옛판.판; st.받은때 = 옛판.때; } } catch (e) {}      // 12/27 지난번 목록을 바로 보여 주고 뒤에서 새로 받음
+    var st = S.연예 = S.연예 || { 꾸러미: "", 말: "ko", 이름: "", 보냄: {}, 묻기: "" }, 그린덤 = "";
     function 그림() { if (S.시트이름 === "연예" && !치는중()) 시트다시(); else if (st.손다시) st.손다시(); }
-    function 가져오기() {
-      if (st.받는중) return;
-      st.받는중 = true; st.못 = ""; 그림();
-      보기("/api/연예판", "연예이슈 판", !!st.판).then(function (j) { st.받는중 = false; st.판 = j || {}; st.받은때 = Date.now(); try { localStorage.setItem("hw_hp_ent", JSON.stringify({ 판: st.판, 때: st.받은때 })); } catch (e) {} 그림(); }, function (e) { st.받는중 = false; st.못 = e.message; 그림(); });
-    }
+    function 덤() { return ((S.작목 || {}).연예 || {}).덤 || null; }      // 12/27 아침 = 편 목록·꾸러미를 편칸(빠른 길)이 받음 · 전엔 「연예판」 보기가 1~5분 걸려 누를 편이 없었음(사장님 「눌러봤는데 작업실로 이동을 안 한다」)
+    function 다시받기() { var 목 = (S.작목 || {}).연예; if (목) 목.알린 = 0; }
     function 일(몸, 이름표, 키) {                      // 답이 올 때까지 같은 편 단추를 감춤(두 번 눌러 두 번 들어가지 않게)
       st.보냄[키] = 이름표; st.묻기 = ""; 그림();
       하기("/api/연예", 몸, 이름표, function (답) {
         delete st.보냄[키];
         if (답 && 답.됨 && 몸.일 === "새편") st.이름 = "";
-        그림(); if (답 && 답.됨) setTimeout(가져오기, 몸.일 === "새편" ? 1000 : 20000);
+        그림(); if (답 && 답.됨) setTimeout(다시받기, 몸.일 === "새편" ? 0 : 20000);
       }).then(function (n) { if (!n) { delete st.보냄[키]; 그림(); } });
     }
     function 숫자줄(x) { return [x.말이름, x.채널, x.컷 && "컷 " + x.컷, x.초 && Math.floor(x.초 / 60) + "분 " + (x.초 % 60) + "초", x.표 && "컷 표 " + x.표 + "장", x.대기실 && x.대기실.상태 && "대기실 " + x.대기실.상태].filter(Boolean).join(" · "); }
-    function 편줄(x, 길) {                              // 12/27 = 이름 · 흐름 막대 · 한판 클로드 한 줄 → 누르면 작업실
-      return 편단추(x, 숫자줄(x), 길, function () { 작업실열기(x, 길); });
-    }
     function 작업실열기(x, 길) {
       작업실("연예", x.이름, { 편: x, 길: 길, 뒤: 연예시트, 손: function (곳, x2, 다시) { st.손다시 = 다시; 손일(곳, x2, 길); }, 손지문: function (x2) { return [st.보냄[x2.이름] || "", st.묻기]; } });
     }
@@ -813,18 +843,10 @@
       return c;
     }
     시트("🌟 연예이슈 롱폼", function (sh) {
-      var 판 = st.판;
       sh.appendChild(el("div", "hp-s", "편을 누르면 작업실이 열려요. 어디까지 됐는지 보고, 한판 클로드에게 맡기거나 말할 수 있어요."));
-      sh.appendChild(el("div", "hp-sec", "만드는 편 "));
-      if (st.받은때) sh.lastChild.appendChild(el("i", "", Math.round((Date.now() - st.받은때) / 60000) + "분 전에 받은 것"));
-      if (st.받는중) sh.appendChild(기다림줄(판 ? "새로 받는 중" : "한판에서 가져오는 중", !!판));
-      if (st.못) sh.appendChild(el("div", "hp-s", "✗ " + st.못));
-      if (판) {
-        var 길 = 판.단계들 || ["꾸러미", "대본", "목소리", "꼴 짜기", "시간표", "컷 표", "굽기", "완성"];
-        (판.편 || []).slice(0, 20).forEach(function (x) { sh.appendChild(편줄(x, 길)); });
-        if (!(판.편 || []).length) sh.appendChild(el("div", "hp-empty", "아직 만든 편이 없어요"));
-      }
-      if (!st.받는중) sh.appendChild(단추(판 ? "↻ 다시 가져오기" : "📥 편 목록 · 꾸러미 가져오기 (1~2분)", "sm ghost", 가져오기));
+      편칸(sh, "연예", 연예시트, true, { 숫자: 숫자줄, 열기: function (x) { 작업실열기(x, (덤() || {}).단계들 || ["꾸러미", "대본", "목소리", "꼴 짜기", "시간표", "컷 표", "굽기", "완성"]); },
+        받은뒤: function () { if (JSON.stringify(덤()) !== 그린덤 && S.시트이름 === "연예" && !치는중()) 시트다시(); } });      // 꾸러미가 바뀐 때만 「새 편」 칸을 다시 그림
+      var 판 = 덤(); 그린덤 = JSON.stringify(판);
       if (!판) { sh.appendChild(단추("닫기", "ghost", 닫기)); return; }
       var 꾸 = (판.꾸러미 || []).filter(function (k) { return k.굽기됨; }).concat((판.꾸러미 || []).filter(function (k) { return !k.굽기됨; }));      // 재료까지 있는 것을 앞에(처음 골라지는 것)
       sh.appendChild(el("div", "hp-sec", "새 편"));
@@ -843,7 +865,6 @@
         일({ 일: "새편", 꾸러미: st.꾸러미, 말: st.말, 이름: st.이름.trim().slice(0, 40) }, "연예이슈 새 편", "새편");
       }));
     }, { 끝닫기: false, 이름: "연예" });
-    if (S.통로 && (!st.판 || Date.now() - (st.받은때 || 0) > 180000)) 가져오기();
   }
 
   // 🎬 한판 롱폼 — 한 장: ① 소재(링크·한 줄 요청) ② 고르기(길이·목소리·모양·채널 스타일) ③ 제작/예약

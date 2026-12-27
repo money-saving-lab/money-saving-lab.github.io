@@ -61,8 +61,16 @@
   function 테(색) { return 색 ? "-1px -1px 0 " + 색 + ",1px -1px 0 " + 색 + ",-1px 1px 0 " + 색 + ",1px 1px 0 " + 색 : "none"; }
   function 찾기(키) { for (var i = 0; i < 템플릿.length; i++) if (템플릿[i][0] === 키) return 템플릿[i]; return null; }
   function 색찾기(이름, 색들) { var 줄 = 색들 || 글자색; for (var i = 0; i < 줄.length; i++) if (줄[i][0] === 이름) return 줄[i]; return null; }
+  // 12/27 밤 제목 글씨체(사장님 「각 분야별 쇼츠에 알맞게 배분 · 폰작업실에도 다 적용」) = OM2틀.js 의 글꼴 표 {이름: [보이는 이름, 주소]} · 쓰는 글꼴만 그때 받음 · 못 받으면 폰 기본 글꼴
+  function 글꼴표(이름) { var f = window.HW_OM2틀 && window.HW_OM2틀.글꼴; return (이름 && f && f[이름]) || null; }
+  function 글꼴입힘(e, 이름, 자간) {
+    var f = 글꼴표(이름); if (!f) return;
+    var id = "hw-f-" + 이름.replace(/\W+/g, "");
+    if (!document.getElementById(id)) { var s = document.createElement("style"); s.id = id; s.textContent = '@font-face{font-family:"' + 이름 + '";src:url("' + f[1] + '");font-weight:100 900;font-display:swap}'; document.head.appendChild(s); }
+    e.style.fontFamily = '"' + 이름 + '","Pretendard","Malgun Gothic",sans-serif'; e.style.letterSpacing = (자간 || 0) / 100 + "em"; e.setAttribute("data-f", 이름);
+  }
   // 작은 본보기 그림(색·띠·딱지·자막 꼴만 흉내 · 진짜 굽기와 글 자리·크기는 다를 수 있음)
-  function 그림(t, 색이름, 색들) {
+  function 그림(t, 색이름, 색들, 기본글꼴) {                    // 줄 끝 두 칸 = 제목 글꼴·자간 · 기본글꼴 = [글꼴, 자간](공통 열 가지에 그 갈래 글씨체를 입힐 때)
     var m = el("div", "tl-m"), c = 색찾기(색이름, 색들), 첫 = c ? c[1] : t[4], 둘 = c ? c[2] : t[5];
     if (t[3]) { var b1 = el("div", "b1"); b1.style.background = t[3]; m.appendChild(b1); if (t[3] === "#0B0B0F" || t[3] === "#060606") { var b2 = el("div", "b2"); b2.style.background = t[3]; m.appendChild(b2); } }
     var ti = el("div", "ti"); if (t[14]) ti.style.fontStyle = "italic";
@@ -71,6 +79,9 @@
     a.style.color = 첫; b.style.color = 둘; a.style.textShadow = b.style.textShadow = 테(t[6]);
     if (t[7]) a.style.background = t[7];
     if (t[8]) { b.style.background = t[8]; b.style.borderRadius = "2px"; b.style.textShadow = "none"; }
+    if (t[7] && t[8]) a.style.borderRadius = "2px";                 // 두 줄 다 칸이면 네모 칸(정치 기본)
+    글꼴입힘(ti, t[16] || (기본글꼴 || [])[0], t[16] ? t[17] : (기본글꼴 || [])[1]);
+    if (/^Gmarket/.test(ti.getAttribute("data-f") || "")) { a.style.lineHeight = b.style.lineHeight = "1"; a.style.padding = b.style.padding = ".24em 4px .04em"; }   // 이 글꼴은 글자가 위로 붙어 색 칸 밖으로 나감
     ti.appendChild(a); ti.appendChild(b); m.appendChild(ti);
     var su = el("div", "su"), s1 = el("span", "", "여기서 "), s2 = el("span", "", "문제가");
     s1.style.color = t[9]; s2.style.color = t[12]; su.style.textShadow = 테(t[10]);
@@ -85,7 +96,7 @@
     //   옵션.판 = 한판 보기 /api/쇼츠틀?폰=1&갈래=<키> 답({첫, 템플릿:[{키,이름,한줄,전용,안어울림,그림}]}) → 진짜 그림 카드 · 없으면 색 값으로 그린 공통 열 가지
     //   가로로 넘기는 카드 줄(한 손 엄지) · 고른 카드에 금색 테 · 그림은 공개 파일에 싣지 않고 보기 답으로만 받음
     var 판 = o.판 && o.판.템플릿 && o.판.템플릿.length ? o.판 : null;
-    // 옵션.목록 = 이 목록만 적힌 차례 그대로(맨 앞 = 기본 · 줄 꼴은 위 「템플릿」 + 근거) · 옵션.색들 = 글자색 목록 · 옵션.크기말 = 크기 칸 이름 (12/26 OM2 통일표)
+    // 옵션.목록 = 이 목록만 적힌 차례 그대로(맨 앞 = 기본 · 줄 꼴은 위 「템플릿」 + 근거) · 옵션.색들 = 글자색 목록 · 옵션.크기말 = 크기 칸 이름 (12/26 OM2 통일표) · 옵션.글꼴 = [글꼴, 자간] 공통 열 가지 견본에 입힐 그 갈래 제목 글씨체(12/27)
     var 목록 = o.목록 && o.목록.length ? o.목록 : null, 색들 = o.색들 && o.색들.length ? o.색들 : 글자색;
     if (목록 && !목록.some(function (t) { return t[0] === 고른.템플릿; })) { 고른.템플릿 = 목록[0][0]; 고른.색 = ""; 고른.크기 = ""; }
     function 사진(주소) { var d = el("div", "tl-m"), im = el("img"); im.src = 주소; im.alt = ""; d.appendChild(im); return d; }
@@ -110,14 +121,14 @@
       } else {
         덧.forEach(function (d) { 칸(d[0], d[1], el("div", "tl-m x", d[2] || d[1]), "기본"); });
         if (!o.색만) (o.전용 || []).forEach(function (t) { 칸(t[0], t[1], el("div", "tl-m x", t[2] || t[1]), t[2] ? "내 것" : "전용"); });   // o.전용 = [[키, 이름]] 그림을 못 받았을 때 그 갈래 전용 템플릿을 이름 카드로(OM2)
-        if (!o.색만) 템플릿.forEach(function (t) { 칸(t[0], t[1], 그림(t, 고른.템플릿 === t[0] ? 고른.색 : ""), ""); });   // 색만 = 열 가지는 숨기고 글자색만(OM2 나라 감동)
+        if (!o.색만) 템플릿.forEach(function (t) { 칸(t[0], t[1], 그림(t, 고른.템플릿 === t[0] ? 고른.색 : "", null, o.글꼴), ""); });   // 색만 = 열 가지는 숨기고 글자색만(OM2 나라 감동)
       }
       곳.appendChild(r);
       if (자리 >= 0) r.scrollLeft = 자리;
       else { var 켠 = r.querySelector(".on"); if (켠 && 켠.offsetLeft > r.clientWidth * 0.6) r.scrollLeft = 켠.offsetLeft - 20; }
       if (o.받는중) 곳.appendChild(el("div", "tl-w", o.받는중));
       var 고 = 고른.템플릿 || "", t = 목록 ? 목록.filter(function (x) { return x[0] === 고; })[0] : 찾기(고), 설명 = "";
-      if (목록) 설명 = t ? t[1] + " — " + t[2] : "";
+      if (목록) 설명 = t ? t[1] + " — " + t[2] + (글꼴표(t[16]) ? " · 제목 글씨체 " + 글꼴표(t[16])[0] : "") : "";
       else if (판)판.템플릿.forEach(function (x) { if (x.키 === 고) { 설명 = x.이름 + " — " + (x.한줄 || "") + (x.안어울림 ? " · 이 갈래에는 덜 어울려요" : ""); t = t || x; } });
       else if (t) 설명 = t[1] + " — " + t[2];
       else (o.전용 || []).forEach(function (x) { if (x[0] === 고) { t = x; 설명 = x[1] + " — " + (x[2] || "이 갈래 전용 템플릿"); } });

@@ -191,7 +191,7 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       if (!칸들[이름]) {
         var f = 이름 === "머니랩" ? document.getElementById("work") : document.createElement("iframe");
         if (이름 !== "머니랩") { f.id = "work_os"; f.title = "HW쇼츠"; f.setAttribute("allow", "clipboard-write; clipboard-read; web-share"); f.style.cssText = document.getElementById("work").style.cssText; f.className = ""; document.body.appendChild(f); f.setAttribute("style", "position:fixed;left:0;right:0;top:calc(54px + env(safe-area-inset-top,0px));width:100%;height:calc(100% - 114px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#000"); }   // 12/3 위에 한판·OM2 줄
-        else f.style.height = "calc(100% - 60px - env(safe-area-inset-bottom,0px))";
+        else { f.style.top = "calc(54px + env(safe-area-inset-top,0px))"; f.style.height = "calc(100% - 114px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))"; }   // 12/27 위에 ← 뒤로 줄
         f.onload = function () { f.classList.add("on"); f.style.opacity = "1"; };
         f.src = u; 칸들[이름] = f;
       }
@@ -203,6 +203,43 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     // 12/3 사장님 「컴퓨터 고르기 단추 둘」 = 영상공방 리모컨 주소는 설치마다 따로 → 데스크탑1(woong · 옛 칸 hw_ys_remote 그대로) · 데스크탑2(서여니 · hw_ys_remote2) · 고른 컴퓨터 = hw_ys_pc
     var 컴들 = [["1", "데스크탑1", "woong", "hw_ys_remote"], ["2", "데스크탑2", "서여니", "hw_ys_remote2"]];
     var 지식줄 = null, 지식판 = {}, 지식지금 = "만들기";
+    // 12/27 사장님 「들어오면 뒤로가기 버튼이 있어야지 · 폰작업실도 다 뒤로가기 넣어주고」 = 첫 화면만 빼고 어디서나 왼쪽 위 「← 뒤로」(누르면 바로 앞에 보던 곳으로 한 칸 · 안드로이드 뒤로 단추·쓸어넘기기도 같은 HW뒤.가기)
+    //   길들 = 지나온 자리(아래 메뉴·위 작은 줄은 보기() 가 · 한판·OM2 안의 탭은 한판폰.js·OM2폰.js 가 HW뒤.쌓기 로) · 창은 한판폰.js 시트뒤로 가 먼저 · 첫 화면에 닿으면 비움
+    var 위줄꼴 = "position:fixed;left:0;right:0;top:0;z-index:9;display:flex;align-items:center;gap:6px;min-height:calc(54px + env(safe-area-inset-top,0px));padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;background:rgba(8,10,24,.97);border-bottom:1px solid rgba(242,190,72,.4)";
+    var 길들 = [], 이전자리 = null, 돌아 = false, 뒤단 = null, 빈줄 = null;
+    function 자리키(z) { return z ? z.메 + "|" + (z.메 === "해외쇼츠" ? z.쇼 : z.메 === "HW롱폼" ? z.지 : "") : ""; }
+    function 스칸(z) { return !z ? null : z.메 === "HW롱폼" ? 지식판[z.지] : z.메 === "숏츠" || z.메 === "롱폼" ? document.scrollingElement : null; }
+    function 자리로(z) {                                 // 목록이 늦게 떠도 보던 자리로(4초까지 · 손을 대면 멈춤)
+      var 끝 = Date.now() + 4000, 멈 = false; if (!z.스) return;
+      ["touchstart", "wheel"].forEach(function (n) { document.addEventListener(n, function () { 멈 = true; }, { passive: true, once: true }); });
+      (function 맞() { var c = 스칸(z); if (멈 || !c || 자리키(이전자리) !== 자리키(z)) return; c.scrollTop = z.스; if (c.scrollTop < z.스 - 2 && Date.now() < 끝) setTimeout(맞, 150); })();
+    }
+    function 첫메뉴() { return HW숏츠.열쇠() ? "해외쇼츠" : "숏츠"; }
+    function 첫이냐() { return !!이전자리 && 이전자리.메 === 첫메뉴() && (이전자리.메 !== "해외쇼츠" || (이전자리.쇼 === "한판" && (!window.HW한판폰 || HW한판폰.첫탭()))); }
+    function 뒤그림() {
+      if (!줄) return;
+      if (!뒤단) {
+        뒤단 = document.createElement("button"); 뒤단.type = "button"; 뒤단.id = "hwbk"; 뒤단.textContent = "← 뒤로";
+        뒤단.setAttribute("style", "position:fixed;left:8px;top:calc(4px + env(safe-area-inset-top,0px));z-index:10;width:84px;height:46px;border-radius:23px;border:1px solid rgba(242,190,72,.55);background:#1a1a24;color:var(--gold2);font:inherit;font-size:15px;font-weight:800;line-height:1;cursor:pointer");
+        뒤단.onclick = function () { HW뒤.가기(); }; document.body.appendChild(뒤단);
+      }
+      var 첫 = 첫이냐(); if (첫) 길들 = []; 뒤단.hidden = 첫;
+      [쇼츠줄, 지식줄, 빈줄, document.querySelector(".os-top")].forEach(function (d) { if (d) d.style.paddingLeft = 첫 ? "8px" : "100px"; });
+    }
+    window.HW뒤 = {
+      쌓기: function (함) { if (!돌아 && 이전자리) { 길들.push({ 자리: 이전자리, 함: 함 }); if (길들.length > 40) 길들.shift(); } 뒤그림(); },
+      가기: function () {
+        if (window.HW한판폰 && HW한판폰.창뒤로()) return true;                    // 열린 창이 있으면 창부터 한 칸
+        if (!줄 || !이전자리 || 첫이냐()) return false;
+        var g = 길들.pop(); 돌아 = true;
+        try {
+          if (g) { 가자(g.자리); if (g.함) g.함(); else 자리로(g.자리); }
+          else { 가자({ 메: 첫메뉴(), 쇼: "한판", 지: 지식지금 }); if (window.HW한판폰) HW한판폰.뒤로(); }      // 앱을 새로 켜서 지나온 길이 없으면 첫 화면으로
+        } finally { 돌아 = false; }
+        뒤그림(); return true;
+      }
+    };
+    function 가자(z) { 쇼츠지금 = z.쇼; 지식지금 = z.지; try { sessionStorage.setItem("hw_sh_tab", z.쇼); sessionStorage.setItem("hw_jk_tab", z.지); } catch (e) {} if (자리키(z) !== 자리키(이전자리)) 보기(z.메); }
     // 12/3 사장님 「OM2 전용 메뉴를 HW쇼츠 안에 따로」 → ⚡ HW쇼츠 위 작은 줄 = 「한판」(해외쇼츠 화면) · 「OM2」(오피스메이커2 폰 메뉴)
     //   OM2 = SA 아카데미 서비스 · 12/3 새벽 폰 새 창 단추가 PC 로그인을 끊어 뺌(사이트 주소도 안 둠) → 만들기·자동 단추만(통로 정해지면)
     var 쇼츠줄 = null, 쇼츠지금 = "한판";
@@ -290,10 +327,10 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     }
     function 위줄(목록, 누름) {
       var d = document.createElement("div");
-      d.setAttribute("style", "position:fixed;left:0;right:0;top:0;z-index:9;display:flex;gap:6px;padding:calc(7px + env(safe-area-inset-top,0px)) 8px 7px;background:rgba(8,10,24,.97);border-bottom:1px solid rgba(242,190,72,.4)");
+      d.setAttribute("style", 위줄꼴);
       목록.forEach(function (x) {
         var b = document.createElement("button"); b.type = "button"; b.dataset.n = x[0]; b.textContent = x[1];
-        b.setAttribute("style", "flex:1;min-height:38px;border-radius:10px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer");
+        b.setAttribute("style", "flex:1;min-height:44px;border-radius:10px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer");
         b.onclick = function () { 누름(x[0]); };
         d.appendChild(b);
       });
@@ -425,10 +462,10 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     function 지식줄만들기() {
       if (지식줄) return 지식줄;
       지식줄 = document.createElement("div");
-      지식줄.setAttribute("style", "position:fixed;left:0;right:0;top:0;z-index:9;display:flex;gap:6px;padding:calc(7px + env(safe-area-inset-top,0px)) 8px 7px;background:rgba(8,10,24,.97);border-bottom:1px solid rgba(242,190,72,.4)");
+      지식줄.setAttribute("style", 위줄꼴);
       [["만들기", "🎬 만들기"], ["스캐너", "🔭 스캐너"]].forEach(function (x) {
         var b = document.createElement("button"); b.type = "button"; b.dataset.n = x[0]; b.textContent = x[1];
-        b.setAttribute("style", "flex:1;min-height:38px;border-radius:10px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer");
+        b.setAttribute("style", "flex:1;min-height:44px;border-radius:10px;border:1px solid rgba(242,190,72,.45);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer");
         b.onclick = function () { 지식지금 = x[0]; try { sessionStorage.setItem("hw_jk_tab", x[0]); } catch (e) {} 보기("HW롱폼"); };
         지식줄.appendChild(b);
       });
@@ -437,7 +474,10 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
     var 지금꼴 = "숏츠";
     function 꼴머리() { return 지금꼴 === "롱폼" ? "🎞 채널 롱폼" : "🎬 채널 숏츠"; }
     function 보기(이름) {
-      var 지식 = 이름 === "HW롱폼";                    // 12/3 정정 = 메뉴 다섯 · 🆕 HW롱폼(만들기·스캐너) 과 🎞 채널롱폼(올리기 카드)은 따로
+      var 옛칸 = 스칸(이전자리), 새자리 = { 메: 이름, 쇼: 쇼츠지금, 지: 지식지금, 스: 0 }; if (옛칸) 이전자리.스 = 옛칸.scrollTop;
+      if (이전자리 && 자리키(이전자리) !== 자리키(새자리)) { if (!돌아) 길들.push({ 자리: 이전자리 }); }
+      이전자리 = 새자리;
+      var 지식 = 이름 === "HW롱폼";                   // 12/3 정정 = 메뉴 다섯 · 🆕 HW롱폼(만들기·스캐너) 과 🎞 채널롱폼(올리기 카드)은 따로
       if (지식) 지식줄만들기();
       if (지식줄) {
         지식줄.hidden = !지식;
@@ -463,7 +503,10 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       if (지식판["한판"]) 지식판["한판"].hidden = !(쇼 && 쇼츠지금 === "한판");
       if (쇼 && 쇼츠지금 === "한판") { HW숏츠.한판(지식틀("한판"), URL_OS); 지식틀("한판").hidden = false; }
       ["해외쇼츠", "머니랩"].forEach(function (n) { if (칸들[n]) 칸들[n].hidden = n !== 이름 || n === "해외쇼츠"; });
-      if (이름 === "머니랩") 칸("머니랩", URL_).hidden = false;
+      if (이름 === "머니랩") { 칸("머니랩", URL_).hidden = false; if (!빈줄) { 빈줄 = 위줄([]); var 이름표 = document.createElement("b"); 이름표.textContent = "🛠 머니랩"; 이름표.style.cssText = "font-size:16px;color:var(--gold)"; 빈줄.appendChild(이름표); } }
+      if (빈줄) 빈줄.hidden = 이름 !== "머니랩";
+      if (!os.hidden && !돌아) document.scrollingElement.scrollTop = 0;
+      뒤그림();
       Array.prototype.forEach.call(줄.children, function (b) { b.style.background = b.dataset.n === 이름 ? "var(--gold)" : "none"; b.style.color = b.dataset.n === 이름 ? "#1a1204" : "var(--gold2)"; });
       try { 기억줄(이름); } catch (e) {}
     }
@@ -483,6 +526,7 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
       });
       document.body.appendChild(줄);
       os.style.paddingBottom = "calc(80px + env(safe-area-inset-bottom,0px))";
+      os.style.paddingTop = "calc(64px + env(safe-area-inset-top,0px))"; var 머 = document.querySelector(".os-top"); 머.setAttribute("style", 위줄꼴 + ";margin:0;padding-right:12px");      // 채널 숏츠·롱폼 머리도 위에 붙여 ← 뒤로 자리를 같게
       var 전 = ""; try { 전 = sessionStorage.getItem("hw_main_tab") || ""; } catch (e) {}
       보기(전 || (HW숏츠.열쇠() ? "해외쇼츠" : "숏츠"));   // 11/23 열쇠 없는 폰 = 구글 칸(사장님 계정만 · 남 폰은 401) 말고 링크 붙여 넣는 칸부터
     }
@@ -518,13 +562,12 @@ button:active,a.big:active,a.os-big:active,a.os-chip:active,a.os-folder:active,.
         알.setAttribute("style", "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:99;padding:10px 16px;border-radius:14px;background:rgba(20,22,34,.96);border:1px solid rgba(242,190,72,.5);color:#fff;font-size:14px;font-weight:700;white-space:nowrap");
         document.body.appendChild(알); var 이 = 알; setTimeout(function () { 이.remove(); }, 2300);
       }
+      try { history.scrollRestoration = "manual"; } catch (e) {}       // 브라우저가 뒤로 때 스크롤을 맨 위로 되돌리지 않게
       지킴();
       window.addEventListener("popstate", function () {
         var 닫음 = false;
-        try { 닫음 = !!(window.HW한판폰 && HW한판폰.뒤로 && HW한판폰.뒤로()); } catch (e) {}
+        try { 닫음 = HW뒤.가기(); } catch (e) {}                        // 12/27 = 왼쪽 위 「← 뒤로」 와 똑같이 한 칸
         if (닫음) return 지킴();
-        var 지금탭 = ""; try { 지금탭 = sessionStorage.getItem("hw_main_tab") || ""; } catch (e) {}
-        if (줄 && 지금탭 && 지금탭 !== "해외쇼츠" && HW숏츠.열쇠()) { 보기("해외쇼츠"); return 지킴(); }      // 다른 칸에서는 첫 칸(한판·OM2)으로
         if (Date.now() - 끝때 < 2500) { try { history.back(); } catch (e) {} return; }
         끝때 = Date.now(); 지킴(); 알림("뒤로가기를 한 번 더 누르면 닫혀요");
       });

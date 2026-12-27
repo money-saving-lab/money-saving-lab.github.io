@@ -144,9 +144,13 @@
     if (!S.판 || !S.판.querySelector(".hp")) return;
     머리();
     if (!강제 && 치는중()) return;
-    var body = S.판.querySelector(".hp-body"); body.innerHTML = "";
+    var body = S.판.querySelector(".hp-body"); if (S.전탭 && S.전탭 !== S.탭) S.스크롤[S.전탭] = body.scrollTop; body.innerHTML = "";
     ({ "만들기": 만들기탭, "만드는 중": 굽는탭, "다 된 것": 다된탭, "자동": 자동탭 })[S.탭](body);
     body.scrollTop = S.스크롤[S.탭] || 0;
+    if (S.전탭 && S.전탭 !== S.탭 && window.HW뒤) (function (전, 자리) {      // 12/27 ← 뒤로 = 바로 앞 탭 · 보던 자리(index.html HW뒤)
+      HW뒤.쌓기(function () { S.탭 = S.전탭 = 전; S.스크롤[전] = 자리; try { sessionStorage.setItem("hw_om2_tab", 전); } catch (e) {} 새로(true); });
+    })(S.전탭, S.스크롤[S.전탭] || 0);
+    S.전탭 = S.탭;
   }
   function 채널들() { var 있 = ((S.소 && S.소.채널) || []).map(function (c) { return c.이름; }); return 되는채널.filter(function (n) { return !있.length || 있.indexOf(n) >= 0; }); }
 

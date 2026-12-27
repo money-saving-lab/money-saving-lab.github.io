@@ -529,7 +529,7 @@
     });
   }
   // 🔢 판 번호(12/27 아침 · 한판 방 부탁 「폰이 지금 몇 판인지 보이면」) = sw.js 의 V 와 늘 같이 올림 · 앱을 안 닫고 두면 옛 화면이 며칠 남으므로 새 판이 나오면 누르는 줄을 띄움
-  var 판번호 = "v107";
+  var 판번호 = "v108";
   function 새판보기() {
     if (Date.now() - (S.판본때 || 0) < 600000) return; S.판본때 = Date.now();
     제한("sw.js", { cache: "no-store" }, 10).then(function (r) { return r.text(); }).then(function (t) {
@@ -872,7 +872,7 @@
     if (st.판) { 끼움(st.판.템플릿 = st.판.템플릿 || [], { 키: t.키, 이름: t.이름, 한줄: "내가 만든 템플릿", 나라: t.나라 || "", 내것: true }); st.판.지운틀 = (st.판.지운틀 || []).filter(function (x) { return x.키 !== t.키; }); st.산 = 0; st.알린 = Date.now(); }
     틀곳곳(폰키, function (판, 나) { if (!나 || !t.나라 || t.나라 === 나라이름[나]) 끼움(판.템플릿, { 키: t.키, 이름: t.이름, 한줄: "내가 만든 템플릿", 나라: t.나라 || "", 내것: true, 그림: 그림 || "" }); });
     (S.내그림 = S.내그림 || {})[t.키] = 그림 || "";      // 나머지 그림을 아직 못 받았어도 막 만든 것은 보이게
-    var 그 = (S.채그림 || {})[키]; if (그 && 그 !== "기다림") { if (그림) 그[t.키] = 그림; else delete 그[t.키]; try { localStorage.setItem("hw_hp_chimg_" + 키, JSON.stringify(그)); } catch (e) {} }
+    var 그 = (S.채그림 || {})[키]; if (그 && 그 !== "기다림") { if (그림) 그[t.키] = 그림; else delete 그[t.키]; 채그림저장(키, 그, true); }
     Object.keys(S.틀미리 || {}).forEach(function (k) { if (k.indexOf("|" + t.키 + "|") > 0) delete S.틀미리[k]; });
   }
   function 틀지움(폰키, 키나, 끝) {
@@ -1054,10 +1054,10 @@
     var 키 = 채키(폰키), st = 채널통(키), 판 = st.판 || {}, 고 = { 템플릿: 지금 || "", 색: "", 크기: "" }, 가로 = 판.폼 === "가로", 나라됨 = 나라갈래냐(폰키), 나 = 나라됨 ? 나라 || "ko" : "";
     var 골들 = S.틀골 = S.틀골 || {}, 골키 = 폰키 + "|" + (지금 || "") + "|" + (나라 || ""); if (골들[골키]) { 고 = 골들[골키].고; 나 = 골들[골키].나; }      // 고르던 것은 뒤로 갔다 와도 그대로(「이 템플릿으로」 를 누르면 지움)
     function 골적기() { 골들[골키] = { 고: 고, 나: 나 }; }
-    var 그림들 = S.채그림 = S.채그림 || {}; if (가로 && !그림들[키]) { try { 그림들[키] = JSON.parse(localStorage.getItem("hw_hp_chimg_" + 키) || "null"); } catch (e) {} }
-    if (가로 && !그림들[키] && S.통로) {
-      그림들[키] = "기다림";
-      보기("/api/채널?갈래=" + 키 + "&폰=1", "템플릿 그림", true).then(function (j) { var o = {}; ((j && j.템플릿) || []).forEach(function (t) { if (/^data:image\//.test(t.그림 || "")) o[t.키] = t.그림; }); 그림들[키] = Object.keys(o).length ? o : null; try { if (그림들[키]) localStorage.setItem("hw_hp_chimg_" + 키, JSON.stringify(o)); } catch (e) {} if (S.시트이름 === "채널틀") 시트다시(); }, function () { 그림들[키] = null; });
+    var 그림들 = S.채그림 = S.채그림 || {}, 묵음 = false; if (가로 && !그림들[키]) { var 담 = 채그림꺼냄(키); if (담) { 그림들[키] = 담.그림; 묵음 = Date.now() - 담.때 > 432e5; } }
+    if (가로 && (!그림들[키] || 묵음) && S.통로) {
+      if (!묵음) 그림들[키] = "기다림";                       // 묵은 그림은 그대로 보여 주면서 뒤에서 새로 받음
+      보기("/api/채널?갈래=" + 키 + "&폰=1", "템플릿 그림", true).then(function (j) { var o = {}; ((j && j.템플릿) || []).forEach(function (t) { if (/^data:image\//.test(t.그림 || "")) o[t.키] = t.그림; }); if (Object.keys(o).length) { 그림들[키] = o; 채그림저장(키, o); } else if (!묵음) 그림들[키] = null; if (S.시트이름 === "채널틀") 시트다시(); }, function () { if (!묵음) 그림들[키] = null; });
     }
     시트("🎨 템플릿 고르기", function (sh) {
       if (!가로) 틀판받기(폰키, 나);
@@ -1585,6 +1585,9 @@
   }
   // 진짜 그림이 오기 전에 보여 줄 견본 = OM2틀.js 의 색 값(한판이 받는 키와 같음) · 맨 앞 = 원래 꼴("") · 그 갈래 표가 없으면 null(= 공통 열 가지)
   var 통일갈래 = { 유물: "유물", 인물이슈: "인물이슈", 정치썰: "정치", 국뽕: "국뽕", 동화: "동화", 스케치코미디: "스케치" };
+  // 12/27 밤 연예이슈 템플릿 그림 = 폰에 담아 두되 반나절 지나면 뒤에서 새로 받음(옛 칸 hw_hp_chimg_ 은 글씨체가 바뀌기 전 그림이라 버림) · 손질 = 내 템플릿 하나만 바꿔 담을 때는 받은 때를 그대로 둠
+  function 채그림꺼냄(키) { try { localStorage.removeItem("hw_hp_chimg_" + 키); var v = JSON.parse(localStorage.getItem("hw_hp_chimg2_" + 키) || "null"); return v && v.그림 && v.때 ? v : null; } catch (e) { return null; } }
+  function 채그림저장(키, 그림, 손질) { try { var 옛 = 손질 ? 채그림꺼냄(키) : null; localStorage.setItem("hw_hp_chimg2_" + 키, JSON.stringify({ 때: 옛 ? 옛.때 : Date.now(), 그림: 그림 })); } catch (e) {} }
   function 갈래글꼴(키) { var n = (window.HW_OM2틀 || {}).나눔; return (n && 키 !== "일본정치" && 키 !== "영드짜" && (n[통일갈래[키] || 키] || n.감동)) || null; }      // 12/27 밤 = 공통 열 가지 견본 제목은 고른 갈래의 글씨체 · 해짜와 모르는 갈래 = 감동과 같은 페이퍼로지(노트북 방이 정함) · 외국어 갈래 둘은 그대로
   function 견본목록(키, 나라) {
     var t = window.HW_OM2틀; if (!t) return null;

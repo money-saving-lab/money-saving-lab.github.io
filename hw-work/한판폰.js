@@ -173,6 +173,7 @@
     ".ws-vid{flex:none;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06)}.ws-vid video{display:block;width:100%;max-height:38vh;border-radius:12px;background:#000}.ws-vid .hp-b{margin:0;width:100%}.ws-vid .hp-s{margin:7px 2px 0}.ws.kb .ws-vid{display:none}" +
     ".rc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rc-h b{font-size:16.5px;color:#f6f1e4}.rc-h i{font-style:normal;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:linear-gradient(135deg,#C9A24B,#EBD08E);color:#1b1304}.rc-p{font-size:14px;line-height:1.6;color:#d8d2c4;margin-top:8px;word-break:break-word}.rc-p b{color:#e8cf8f}.rc details{margin-top:10px}.rc summary{font-size:13.5px;font-weight:700;color:#F6E3B0;padding:8px 0}.rc a{color:#8fc7ff}" +
     ".ch-row .hp-chips{margin:0 -2px;padding:2px 2px 8px}.ch-row .hp-chip{min-height:40px;font-size:13.5px;padding:7px 14px}.ch-row .hp-chip.add{border-style:dashed;border-color:rgba(242,190,72,.5);color:#F6E3B0}.ch-b{display:flex;gap:7px}.ch-b button{flex:none;min-height:38px;padding:6px 12px;border-radius:12px;border:1px solid rgba(242,190,72,.3);background:rgba(242,190,72,.06);color:#F6E3B0;font:inherit;font-size:13px;font-weight:700}.ch-b button.t{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-b button.x{color:#e8a29b;border-color:rgba(232,120,110,.35);background:transparent}.ch-row .hp-s{margin:6px 2px 0}" +
+    ".hp-pick.bs{border-color:rgba(242,190,72,.5);background:linear-gradient(135deg,rgba(242,190,72,.17),rgba(242,190,72,.05))}.hp-pick.bs b{color:#F6E3B0}" +
     ".us{margin-top:16px;padding:13px 15px}.us-h{display:flex;justify-content:space-between;align-items:baseline}.us-h b{font-size:13px;color:#e8cf8f}.us-h i{font-style:normal;font-size:11.5px;color:#77736a}.us-n{font-size:12.5px;font-weight:700;color:#cfc8b8;margin:10px 0 4px}.us-r{display:grid;grid-template-columns:86px 1fr 36px 84px;gap:8px;align-items:center;font-size:11.5px;color:#99948a;padding:3px 0}.us-r b{color:#e6e0d2;text-align:right}.us-r em{font-style:normal;text-align:right;white-space:nowrap}.us-b{height:6px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden}.us-b i{display:block;height:100%;border-radius:3px;background:#C9A24B}.us-b i.o{background:#f0913a}.us-b i.r{background:#ff5a4e}" +
     ".ws-k{margin:0 0 6px;padding:0 0 4px;border-bottom:1px solid rgba(255,255,255,.06)}.ws-k .hp-chips{margin:0 -2px;padding:2px 2px 7px}.ws-k .hp-chip{min-height:40px;font-size:13.5px;padding:7px 14px}.ws-k .hp-s{margin:0 2px 7px}" +
     ".vo-r{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.06)}.vo-r.on{margin:0 -10px;padding:11px 14px;border-radius:14px;background:rgba(242,190,72,.11);border-bottom:0}.vo-p{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(242,190,72,.45);background:rgba(242,190,72,.09);color:#F6E3B0;font:inherit;font-size:16px;padding:0}.vo-p.w{width:74px;border-radius:14px;font-size:11.5px;line-height:1.25;font-weight:800}.vo-p[disabled]{opacity:.4}.vo-t{flex:1;min-width:0}.vo-t b{font-size:15px;color:#f6f1e4;margin-right:6px;word-break:break-word}.vo-t span{display:block;font-size:12.5px;line-height:1.45;color:#a9a392;margin-top:3px}" +
@@ -534,7 +535,7 @@
     });
   }
   // 🔢 판 번호(12/27 아침 · 한판 방 부탁 「폰이 지금 몇 판인지 보이면」) = sw.js 의 V 와 늘 같이 올림 · 앱을 안 닫고 두면 옛 화면이 며칠 남으므로 새 판이 나오면 누르는 줄을 띄움
-  var 판번호 = "v113";
+  var 판번호 = "v114";
   function 새판보기() {
     if (Date.now() - (S.판본때 || 0) < 600000) return; S.판본때 = Date.now();
     제한("sw.js", { cache: "no-store" }, 10).then(function (r) { return r.text(); }).then(function (t) {
@@ -566,6 +567,7 @@
     새판보기();
     if (S.새판) b.appendChild(단추("🆕 새 화면(v" + S.새판 + ")이 나왔어요 · 눌러서 바꾸기", "go", function () { this.disabled = true; this.textContent = "새 화면을 받는 중…"; 새판열기(); }));
     var 히 = el("div", "hp-hero"); 히.appendChild(el("div", "hp-eb", "HW 한판 스튜디오 · " + 판번호)); 히.appendChild(el("div", "hp-h", "무엇을 만들까요")); 히.appendChild(el("div", "hp-p", "누르고 · 고르고 · 제작. 세 번이면 끝나요.")); b.appendChild(히);
+    var 비단 = el("button", "hp-pick bs"); 비단.type = "button"; 비단.appendChild(el("b", "", "💬 한판 클로드에게 말하기")); 비단.appendChild(el("span", "", "새 편 맡기기 · 진행 묻기 · 고치기 · 멈추기를 말로 해요")); 비단.onclick = function () { 작업실("비서", "대화", { 편: { 이름: "대화", 제목: "한판 클로드", 흐름: [] } }); }; b.appendChild(비단);      // 12/28 v114 사장님 「폰작업실에도 클로드를 붙일 수 없나」(한판 방 전함) · PC 와 같은 대화
     var 메 = (S.쇼판 && S.쇼판.폰메뉴 && S.쇼판.폰메뉴.length) ? S.쇼판.폰메뉴.slice() : 기본메뉴;
     메 = 메.map(function (x) { return !롱폼길[x.키] && x.작업실 && 롱폼길[x.작업실] ? Object.assign({}, x, { 키: x.작업실 }) : x; });      // 12/28 v113 = 한판이 「정치이슈」(작업실 정치롱폼)로 실어 같은 카드가 두 번 나오지 않게
     [["정치롱폼", "연예이슈"], ["해외인터뷰", "정치롱폼"]].forEach(function (o) { var 키들 = 메.map(function (x) { return x.키; }), 앞 = 키들.indexOf(o[1]); if (키들.indexOf(o[0]) < 0) 메.splice(앞 < 0 ? 메.length : 앞 + 1, 0, 기본메뉴.filter(function (x) { return x.키 === o[0]; })[0]); });      // 12/27 밤 v110·v112 = 한판 「폰메뉴」 에 아직 없는 것을 제자리에 끼움(한판이 실으면 그것을 씀)
@@ -600,6 +602,8 @@
     판3.appendChild(타일("📚", "벤치 채널 소재", "", "", false, function () { 벤치시트(""); }));
     b.appendChild(판3);
     b.appendChild(단추("↻ 메뉴·갈래 목록 PC 에서 다시 받기", "sm ghost", function () { 쇼판가져오기(); }));
+    b.appendChild(el("div", "hp-sec", "게임"));
+    var 겜단 = el("button", "hp-pick"); 겜단.type = "button"; 겜단.appendChild(el("b", "", "🎮 스팀게임개발")); 겜단.appendChild(el("span", "", "게임 만드는 클로드와 이야기해요 · 게임 켜기는 컴퓨터에서")); 겜단.onclick = function () { 작업실("게임", "새작업_1228_0500_game1", { 편: { 이름: "새작업_1228_0500_game1", 제목: "스팀게임개발", 흐름: [] } }); }; b.appendChild(겜단);
     사용량칸(b);
   }
   // 📊 구독 사용량(12/28 v113 · 사장님 「클로드 사용량 gpt 사용량도 나오게」(한판 방 전함) · 보기 /api/사용량 · 토큰 안 듦) = 첫 화면 맨 아래 작게 · 60 넘으면 주황 · 85 넘으면 빨강
@@ -685,7 +689,10 @@
     ["썸네일·제목·설명", "이 편의 제목과 올릴 글(필요한 갈래면 썸네일도)을 스킬대로 만들어 편 폴더에 넣어 주세요."],
     ["저장·뒷정리", "완성본 영상·썸네일·SEO(올릴 글)만 남기고 이 편의 찌꺼기를 뒷정리 스킬대로 휴지통으로 정리해 주세요."]];
   var 작업실갈래 = { 연예: { 맡: 맡길말, 예: "한판 클로드에게 말하기 (예: 도입을 더 세게)" }, 나머지: { 맡: 맡길말갈래, 예: "한판 클로드에게 말하기 (예: 첫 장면을 더 세게)" },
-    숏드라마: { 맡: 맡길말갈래, 예: "한판 클로드에게 말하기", 두번: true } };      // 두번 = 답 한마디로 크레딧이 나갈 수 있는 갈래 → 답 단추·보내기도 두 번 눌러야 나감(12/26 사장님)
+    숏드라마: { 맡: 맡길말갈래, 예: "한판 클로드에게 말하기", 두번: true },
+    // 홀 = 방이 하나뿐인 대화(12/28 v114) → 흐름·링크·채널·지우기·완성본 없이 대화와 글 칸만 · 맡 셋째 칸 = 「말」 이 아닌 일
+    비서: { 홀: true, 그림: "💬", 맡: [["지금 어때요?", "지금 한판에서 무엇을 만들고 있는지 알려 주세요."], ["답할 것 있어요?", "제 답을 기다리는 편이 있으면 무엇을 묻는지 알려 주세요."], ["🧹 새 대화", "", "새로"]], 예: "예: 역사쇼츠 하나 만들어 줘", 빈: "무엇이든 말씀하세요. 새 편을 맡기거나, 만드는 편이 어디까지 갔는지 묻거나, 고치고 멈추라고 하시면 돼요. 컴퓨터의 「한판 클로드」 와 같은 대화예요." },
+    게임: { 홀: true, 그림: "🎮", 맡: [["어디까지 됐어요?", "지금 어디까지 됐는지, 제가 해 볼 것과 다음에 할 일을 쉬운 말로 알려 주세요. 아직 고치지는 마세요."]], 예: "예: 화약통을 더 세게 해 줘", 빈: "게임에 대해 하실 말씀을 적어 주세요." } };      // 두번 = 답 한마디로 크레딧이 나갈 수 있는 갈래 → 답 단추·보내기도 두 번 눌러야 나감(12/26 사장님)
   // 폰 갈래 키 → 한판 작업실 키(앱\작업실.py 갈래표) · 여기 없는 갈래(게시물)는 편 목록이 안 보임
   var 작업실키 = { 빠른: "빠른", 역사: "역사", 한판: "한판", 정치롱폼: "정치롱폼", 해외인터뷰: "해외인터뷰", 바로굽기: "바로굽기", 해짜: "해짜", 유물: "유물", 쇼핑: "쇼핑", 감동: "감동", 각국인물: "감동", 감동인물: "감동", 급등: "감동", 일본정치: "일본정치", 국뽕: "국뽕",
     인물이슈: "인물", 정치썰: "정치", 정치: "정치", 동화: "동화", 숏드라마: "숏드라마", 스케치코미디: "스케치", 영드: "영드", 영드짜: "영드" };
@@ -1312,6 +1319,7 @@
     st.산때 = 0; st.알린때 = 0;
     function 편() { return (st.값 && st.값.편) || 옵.편 || { 이름: 이름, 흐름: 방 ? (방단계[갈래] || 방단계.나머지).map(function (g) { return [g, false]; }) : null, 지금: 0 }; }
     function 새것() {                                   // 아직 시작 안 한 방 = 링크 칸과 「시작」 이 보임(첫 말을 보내는 즉시 거짓 → 두 번 못 누름) · 시작했던 방은 PC 답을 본 뒤에만 참
+      if (틀.홀) return false;
       var g = 감(); if (!방 || g.있음 || (g.대화 || []).length || st.보낸.some(function (m) { return m.일 === "말" && m.상 !== "거절"; })) return false;
       return 기억된 ? !!st.값 && !st.값.오류 && (이어짐() || st.보낸.length > 0) : !!st.값 || !!문;      // 기억된 방 = 다리에 남은 옛 답(시작 전 것)만 보고 「시작」 을 다시 열지 않음
     }
@@ -1382,13 +1390,13 @@
       if (st.영 && st.영.상 === "기다림") { if (st.영.m && st.영.m.상 === "못") 영상못("못 보냈어요(인터넷) — 다시 눌러 주세요"); else if (Date.now() - st.영.때 > 240000) 영상못("4분째 답이 없어요 — 컴퓨터가 꺼져 있을 수 있어요"); }
       (st.칸 ? Promise.resolve(st.칸) : S.상태통로 ? 작업칸(갈래, 이름).then(function (c) { return (st.칸 = c); }) : Promise.reject(new Error("통로 없음")))
         .then(function (c) { return 제한(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + c, null, 15); }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.m) 받음(JSON.parse(j.m)); })
-        .catch(function () {}).then(function () { 그림(); 다음(감().도는중 || 편().도는중 || 기다릴말() || (st.영 && st.영.상 === "기다림") || !이어짐() || /대기|굽는/.test((편().대기실 || {}).상태 || "") ? 3000 : 12000); });
+        .catch(function () {}).then(function () { 그림(); 다음(틀.홀 && (감().도는중 || 기다릴말()) ? 1500 : 감().도는중 || 편().도는중 || 기다릴말() || (st.영 && st.영.상 === "기다림") || !이어짐() || /대기|굽는/.test((편().대기실 || {}).상태 || "") ? 3000 : 12000); });
     }
     function 바뀜(이, 값) { var g = JSON.stringify(값); if (지문[이] === g) return false; 지문[이] = g; return true; }      // 안 바뀐 칸은 그대로 둠(누르던 단추·읽던 자리가 안 흔들리게)
     function 그림() {
       if (닫힘 || S.시트이름 !== "작업실" || !칸.흐름 || !칸.흐름.isConnected) return;
       var x = 편(), g = 감(), f = 흐름값(x, 옵.길), 이 = 이어짐(), 오류 = st.값 && st.값.오류, 새 = 새것(), 첫말 = 방 && !g.있음 && st.보낸.filter(function (m) { return m.일 === "말" && (m.상 === "보냄" || m.상 === "닿는중"); })[0];
-      if (방 && 바뀜("제목", x.제목)) { var 머 = S.시트.querySelector(".hp-shd .hp-h"); if (머) 머.textContent = "🎬 " + (x.제목 && x.제목 !== "새 작업" ? String(x.제목).replace(/_/g, " ") : "새 작업" + (문 ? " · " + 문.이름 : "")); }
+      if (방 && 바뀜("제목", x.제목)) { var 머 = S.시트.querySelector(".hp-shd .hp-h"); if (머) 머.textContent = (틀.그림 || "🎬") + " " + (x.제목 && x.제목 !== "새 작업" ? String(x.제목).replace(/_/g, " ") : "새 작업" + (문 ? " · " + 문.이름 : "")); }
       if (방) S.시트.firstChild.classList.toggle("nw", 새);
       if (문 && 바뀜("위", [새, S.하는중 && S.하는중[갈래 + "|" + 이름]])) {
         칸.위.innerHTML = ""; var 몇 = (S.하는중 && S.하는중[갈래 + "|" + 이름]) || 0;
@@ -1419,15 +1427,15 @@
         f.줄.forEach(function (p, i) { var d = el("div", "ws-d" + (i === f.지금 ? " n" : p[1] ? " d" : "") + (i % 한줄 ? "" : " first")); d.appendChild(el("i")); d.appendChild(document.createTextNode(p[0])); 점.appendChild(d); });
         칸.흐름.appendChild(점); 칸.흐름.appendChild(el("div", "ws-m", 새 ? "시작하면 이 차례로 가요" : 흐름한줄(x, f)));
       }
-      var 초 = Math.round((Date.now() - 연때) / 1000), 상태 = 첫말 ? "시작하는 중" : g.도는중 ? 감독말.도는중 : g.상태 ? (감독말[g.상태] || g.상태) : 새 ? "시작 전" : "아직 맡기지 않음";
+      var 초 = Math.round((Date.now() - 연때) / 1000), 상태 = 첫말 ? "시작하는 중" : g.도는중 ? 감독말.도는중 : g.상태 ? (감독말[g.상태] || g.상태) : 새 ? "시작 전" : 틀.홀 ? "말씀을 기다려요" : "아직 맡기지 않음";
       var 밑 = 첫말 ? "보냈어요 · 시작하는 중 · " + Math.round((Date.now() - 첫말.때) / 1000) + "초째 (다시 누르지 않아도 돼요)" : 오류 ? "✗ " + 오류 : 새 ? (스스로 ? "그냥 「시작」 을 누르면 소재를 스스로 골라요 · 링크나 주제를 넣어도 돼요" : "링크를 붙이거나 할 말을 적고 「시작」 을 누르세요") : !이 ? "작업실에 잇는 중 · " + 초 + "초째" + (초 > 120 ? " — 컴퓨터나 한판이 꺼져 있을 수 있어요" : " (처음엔 30초~1분)") : g.오류 ? "✗ " + g.오류 : String(g.지금 || x.오류 || "").replace(/\*\*/g, "");
-      var 지울 = !새 && !첫말 && !g.도는중 && !!st.값 && !오류;      // 🗑 12/27 「잘못 만든 거 삭제 단추」 = 늘 보이는 자리(일하는 중이면 그 자리에 「멈춤」)
+      var 지울 = !틀.홀 && !새 && !첫말 && !g.도는중 && !!st.값 && !오류;      // 🗑 12/27 「잘못 만든 거 삭제 단추」 = 늘 보이는 자리(일하는 중이면 그 자리에 「멈춤」)
       if (바뀜("상태", [상태, g.분, 밑, !!g.도는중, 이, 지울, 기다릴말()])) {
         칸.상태.innerHTML = ""; var d0 = el("div"); d0.appendChild(el("b", "", "🤖 한판 클로드 · " + 상태 + (g.분 != null && 이 ? " · " + 몇분전(g.분) : ""))); if (밑) d0.appendChild(el("span", "", 밑)); 칸.상태.appendChild(d0);
         if (g.도는중) { var 멈 = el("button", "", "멈춤"); 멈.type = "button"; 멈.onclick = function () { 두번(멈, function () { 멈.disabled = true; 보내기("멈춤", ""); }); }; 칸.상태.appendChild(멈); }
         else if (지울) { var 휴 = el("button", "", "🗑 지우기"); 휴.type = "button"; 휴.disabled = 기다릴말(); 휴.onclick = function () { 두번(휴, function () { 휴.disabled = true; 보내기("삭제", ""); }, "한 번 더 = 지우기"); }; 칸.상태.appendChild(휴); }
       }
-      var 완 = 새 ? "" : 완성표(x), 영 = st.영 && st.영.완 === 완 ? st.영 : null;
+      var 완 = 새 || 틀.홀 ? "" : 완성표(x), 영 = st.영 && st.영.완 === 완 ? st.영 : null;
       if (바뀜("영상", [완, 영 && [영.상, 영.까], 영 && 영.상 === "기다림" ? Math.round((Date.now() - 영.때) / 1000) : 0])) {
         칸.영상.innerHTML = ""; 칸.영상.style.display = 완 ? "" : "none";
         if (완 && 영 && 영.상 === "됨") {
@@ -1445,7 +1453,7 @@
         if (g.앞잘림) 곳.appendChild(el("div", "hp-s", "앞의 말은 컴퓨터 작업실에서 볼 수 있어요"));
         대.forEach(function (m) {
           var 꼴 = m.누구 === "사장님" ? " me" : m.누구 === "알림" ? " al" : m.누구 === "물음" ? " q" : m.누구 === "막힘" ? " bk" : "";      // 막힘 = 두 번 실패해 총감독(한판 방)이 받아 고치는 것
-          var b = el("div", "ws-b" + 꼴, (꼴 === " al" ? "✓ " : 꼴 === " q" ? "🙋 " : 꼴 === " bk" ? "🧱 막힘 · " : "") + String(m.글 || "").replace(/\*\*/g, "")); if (m.때) b.appendChild(el("em", "", m.때)); 곳.appendChild(b);
+          var b = el("div", "ws-b" + 꼴, (꼴 === " al" ? "✓ " : 꼴 === " q" ? "🙋 " : 꼴 === " bk" ? "🧱 막힘 · " : "") + String(m.글 || "").replace(/\*\*/g, "").replace(/^#{1,4}\s+/gm, "").replace(/`/g, "")); if (m.때) b.appendChild(el("em", "", m.때)); 곳.appendChild(b);
         });
         if (물) {
           var q = el("div", "ws-b q", "🙋 " + 물.글), 답칸 = el("div", "ws-a");
@@ -1453,7 +1461,7 @@
           if (!(물.보기 || []).length) q.appendChild(el("em", "", "아래 칸에 답을 적어 주세요")); q.appendChild(답칸); 곳.appendChild(q);
         }
         st.보낸.forEach(function (m) {
-          var 못 = m.상 === "못" || m.상 === "거절", b = el("div", "ws-b me " + (못 ? "x" : "w"), m.일 === "멈춤" ? "⏹ 멈춤" : m.일 === "삭제" ? "🗑 이 편 지우기" : m.글);
+          var 못 = m.상 === "못" || m.상 === "거절", b = el("div", "ws-b me " + (못 ? "x" : "w"), m.일 === "멈춤" ? "⏹ 멈춤" : m.일 === "삭제" ? "🗑 이 편 지우기" : m.일 === "새로" ? "🧹 새 대화로 시작" : m.글);
           b.appendChild(el("em", "", m.상 === "못" ? "못 보냈어요(인터넷)" : m.상 === "거절" ? "✗ " + m.까 : m.상 === "닿는중" ? "보냈어요 · 받는 것을 기다리는 중" : "보내는 중…"));
           if (못) {
             var 줄2 = el("div", "ws-a");
@@ -1462,14 +1470,14 @@
           }
           곳.appendChild(b);
         });
-        if (!곳.children.length) 곳.appendChild(el("div", "hp-empty", 새 ? "아래에 링크를 붙이고 「시작」 을 누르면 한판 클로드가 바로 일을 시작해요. 위에서 어디까지 됐는지 보이고, 여기서 계속 말할 수 있어요." : !st.값 ? "대화를 가져오는 중이에요" : "아직 주고받은 말이 없어요. 아래 「맡기기」 를 누르거나 말을 적어 주세요."));
+        if (!곳.children.length) 곳.appendChild(el("div", "hp-empty", 새 ? "아래에 링크를 붙이고 「시작」 을 누르면 한판 클로드가 바로 일을 시작해요. 위에서 어디까지 됐는지 보이고, 여기서 계속 말할 수 있어요." : !st.값 ? "대화를 가져오는 중이에요" : 틀.빈 ? 틀.빈 : "아직 주고받은 말이 없어요. 아래 「맡기기」 를 누르거나 말을 적어 주세요."));
         if (밑붙) { 곳.scrollTop = 곳.scrollHeight; if (st.값) st.맨밑 = false; }
       }
       var 못맡 = !!g.도는중 || 막;
       칸.맡김.style.display = 새 || 첫말 ? "none" : "";
       if (바뀜("맡김", [못맡, st.손펼, !!옵.손])) {
         칸.맡김.innerHTML = ""; var ch = el("div", "hp-chips");
-        틀.맡.forEach(function (o) { var b = el("button", "hp-chip", o[0]); b.type = "button"; b.disabled = 못맡; b.onclick = function () { 두번(b, function () { b.disabled = true; 보내기("말", o[1]); }); }; ch.appendChild(b); });
+        틀.맡.forEach(function (o) { var b = el("button", "hp-chip", o[0]); b.type = "button"; b.disabled = 못맡; b.onclick = function () { 두번(b, function () { b.disabled = true; 보내기(o[2] || "말", o[1]); }); }; ch.appendChild(b); });
         if (옵.손) { var h = el("button", "hp-chip" + (st.손펼 ? " on" : ""), "🛠 직접 누르기"); h.type = "button"; h.onclick = function () { st.손펼 = !st.손펼; 그림(); 칸.대화.scrollTop = 칸.대화.scrollHeight; }; ch.appendChild(h); }
         칸.맡김.appendChild(ch);
       }
@@ -1490,11 +1498,11 @@
       }).catch(function () {});
     }
     function 전체다시() { if (S.시트이름 === "작업실") 시트다시(); }
-    시트("🎬 " + (방 && !(옵.편 && 옵.편.제목) ? "새 작업" + (문 ? " · " + 문.이름 : "") : 편이름({ 이름: (옵.편 && 옵.편.제목) || 이름 })), function (sh) {
+    시트((틀.그림 || "🎬") + " " + (방 && !(옵.편 && 옵.편.제목) ? "새 작업" + (문 ? " · " + 문.이름 : "") : 편이름({ 이름: (옵.편 && 옵.편.제목) || 이름 })), function (sh) {
       sh.classList.add("ws"); 지문 = {}; st.맨밑 = true;
       if (문) { 칸.위 = el("div", "ws-top"); sh.appendChild(칸.위); }
       [["흐름", "ws-flow"], ["상태", "ws-st"], ["영상", "ws-vid"], ["대화", "ws-log"], ["손", "ws-hand"], ["맡김", "ws-tools"], ["채널", "ws-ch"], ["링크", "ws-link"]].forEach(function (o) { 칸[o[0]] = el("div", o[1]); sh.appendChild(칸[o[0]]); });
-      칸.영상.style.display = 칸.손.style.display = 칸.채널.style.display = 칸.링크.style.display = "none";
+      if (틀.홀) 칸.흐름.style.display = "none"; 칸.영상.style.display = 칸.손.style.display = 칸.채널.style.display = 칸.링크.style.display = "none";
       var 줄1 = el("div", "ws-in"); 칸.글 = 입력(틀.예, st.글, function (v) { st.글 = v; 잠금(); }, "area"); 칸.글.rows = 1;
       if (새것() && st.글.length > 200) { 칸.글.rows = 9; 칸.글.style.maxHeight = "230px"; }      // 추천 소재를 채워 온 때 = 읽어 보게 넓게
       칸.보냄 = 단추("보내기", "go", function () { if (칸.보냄.disabled) return; if (새것()) { (스스로 && !st.글.trim() && !(st.링 || "").trim() ? 두번 : 조심)(칸.보냄, function () { 칸.보냄._한번 = 0; 시작하기(); }, "한 번 더"); return; } if (!st.글.trim()) return; 조심(칸.보냄, function () { var v = st.글.trim(); 칸.보냄._한번 = 0; if (!v) return; st.글 = ""; 칸.글.value = ""; 보내기("말", v); }); });

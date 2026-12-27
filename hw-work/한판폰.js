@@ -163,6 +163,7 @@
     ".ws-log{flex:1;min-height:90px;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:9px}" +
     ".ws-b{align-self:flex-start;max-width:88%;padding:10px 13px;border-radius:16px 16px 16px 5px;background:rgba(255,255,255,.065);font-size:14.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:#ece6d8}.ws-b em{display:block;font-style:normal;font-size:10.5px;opacity:.6;margin-top:4px}" +
     ".ws-b.me{align-self:flex-end;border-radius:16px 16px 5px 16px;background:linear-gradient(135deg,#C9A24B,#EBD08E);color:#1b1304;font-weight:600}.ws-b.me.w{opacity:.72}.ws-b.me.x{background:#3a1916;color:#ffb3a8}" +
+    ".ws-go{align-self:flex-start;max-width:92%;padding:10px 13px;border-radius:16px 16px 16px 5px;border:1.5px dashed rgba(47,227,138,.5);background:rgba(47,227,138,.06);color:#a9efca;font-size:14px;line-height:1.5;word-break:break-word}.ws-go em{display:block;font-style:normal;font-size:11.5px;color:#99948a;margin-top:4px}" +
     ".ws-b.bk{max-width:100%;background:rgba(255,90,70,.12);border:1px solid rgba(255,120,104,.4);color:#ffb3a8}" +
     ".ws-b.al{max-width:100%;padding:3px 9px;border-radius:8px;background:rgba(47,227,138,.1);color:#8fe8bb;font-size:12.5px}.ws-b.al em{display:inline;margin-left:6px}.ws-b.q{max-width:100%;background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.35);color:#ffe9b0}" +
     ".ws-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ws-a button{min-height:44px;padding:8px 16px;border-radius:13px;border:0;background:#F6E3B0;color:#1b1304;font:inherit;font-size:14px;font-weight:800}.ws-a button[disabled]{opacity:.45}" +
@@ -535,7 +536,7 @@
     });
   }
   // 🔢 판 번호(12/27 아침 · 한판 방 부탁 「폰이 지금 몇 판인지 보이면」) = sw.js 의 V 와 늘 같이 올림 · 앱을 안 닫고 두면 옛 화면이 며칠 남으므로 새 판이 나오면 누르는 줄을 띄움
-  var 판번호 = "v114";
+  var 판번호 = "v115";
   function 새판보기() {
     if (Date.now() - (S.판본때 || 0) < 600000) return; S.판본때 = Date.now();
     제한("sw.js", { cache: "no-store" }, 10).then(function (r) { return r.text(); }).then(function (t) {
@@ -1473,6 +1474,14 @@
         if (!곳.children.length) 곳.appendChild(el("div", "hp-empty", 새 ? "아래에 링크를 붙이고 「시작」 을 누르면 한판 클로드가 바로 일을 시작해요. 위에서 어디까지 됐는지 보이고, 여기서 계속 말할 수 있어요." : !st.값 ? "대화를 가져오는 중이에요" : 틀.빈 ? 틀.빈 : "아직 주고받은 말이 없어요. 아래 「맡기기」 를 누르거나 말을 적어 주세요."));
         if (밑붙) { 곳.scrollTop = 곳.scrollHeight; if (st.값) st.맨밑 = false; }
       }
+      // ⏳ 지금 하는 일(12/28 v115 · 사장님 「얘가 답이 없어」 → 「뭐 하고 있는지 보이게」 · 한판 방 전함) = 대화 맨 아래 점선 말풍선 · 글만 바꿔 읽던 자리가 안 흔들림 · 연결이 끊겨 옛 값일 때는 안 보임
+      var 중 = 칸.대화.querySelector(".ws-go");
+      if (g.도는중 && 이) {
+        var 붙음 = 칸.대화.scrollTop + 칸.대화.clientHeight >= 칸.대화.scrollHeight - 40, 중글 = "⏳ 말씀 받고 일하는 중이에요" + (g.지금 ? " · " + String(g.지금).replace(/\*\*/g, "").slice(0, 160) : "");
+        if (!중) { 중 = el("div", "ws-go"); 중.appendChild(el("span")); 중.appendChild(el("em", "", "큰일은 오래 걸려요. 끝나면 여기에 답이 와요. 창을 닫아도 계속해요.")); 칸.대화.appendChild(중); }
+        if (중.firstChild.textContent !== 중글) 중.firstChild.textContent = 중글;
+        if (붙음) 칸.대화.scrollTop = 칸.대화.scrollHeight;
+      } else if (중) 중.remove();
       var 못맡 = !!g.도는중 || 막;
       칸.맡김.style.display = 새 || 첫말 ? "none" : "";
       if (바뀜("맡김", [못맡, st.손펼, !!옵.손])) {

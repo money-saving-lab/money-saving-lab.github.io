@@ -389,7 +389,7 @@
     w.querySelector(".hp-dot").className = "hp-dot" + (상.한판켜짐 ? " on" : "");
     var now = w.querySelector(".hp-now"); now.innerHTML = "";
     now.appendChild(document.createTextNode(!S.상태 ? "한판 상태 불러오는 중…" : !상.한판켜짐 ? "한판 꺼짐(또는 소식 없음)" : 도는 ? "🔥 " + 도는.편 : 상.도는편 ? "⚙ " + (상.도는편.이름 || 상.도는편.id || "만드는 중") : "쉬는 중 — 굽는 편 없음"));
-    now.appendChild(el("small", "", 상.때 ? "상태 " + String(상.때).slice(5, 16) + (상.빠름 ? " · 20초마다 새로" : "") : ""));
+    now.appendChild(el("small", "", 상.때 ? "마지막 바뀜 " + String(상.때).slice(5, 16) + (상.빠름 ? " · 20초마다 확인" : "") : ""));
     // 12/26 사장님 폰 「굽는 중 5개는 뭐야」 = 멈춤·실패·손기다림 줄까지 세고 있었음 → 굽는 중·대기 줄만 셈(멈춘 줄은 「굽는 중」 탭 아래 「멈춘 일감」 에 따로)
     var 대기 = 줄들.filter(function (x) { return x !== 도는 && !/멈춤|실패|손기다림/.test(x.상태 || ""); }).length;
     w.querySelector(".hp-cnt").textContent = "대기 " + 대기;
@@ -536,7 +536,7 @@
     });
   }
   // 🔢 판 번호(12/27 아침 · 한판 방 부탁 「폰이 지금 몇 판인지 보이면」) = sw.js 의 V 와 늘 같이 올림 · 앱을 안 닫고 두면 옛 화면이 며칠 남으므로 새 판이 나오면 누르는 줄을 띄움
-  var 판번호 = "v115";
+  var 판번호 = "v116";
   function 새판보기() {
     if (Date.now() - (S.판본때 || 0) < 600000) return; S.판본때 = Date.now();
     제한("sw.js", { cache: "no-store" }, 10).then(function (r) { return r.text(); }).then(function (t) {
@@ -616,8 +616,11 @@
     }
     if (!u || !(u.들 || []).length) return;
     var c = el("div", "hp-card us"), 머 = el("div", "us-h"); 머.appendChild(el("b", "", "구독 사용량")); 머.appendChild(el("i", "", u.때글 ? u.때글 + " 기준" : "")); c.appendChild(머);
-    u.들.forEach(function (x) {
-      c.appendChild(el("div", "us-n", x.이름 + (x.잰때 ? " · " + x.잰때 + " 값" : ""))); if (x.오류) c.appendChild(el("div", "hp-s", "✗ " + x.오류));
+    // 12/28 v116 · 사장님 「구독사용량 오류 있는 거 같은데」 = 대화 기록에서 옮겨 온 값(잰때)이 첫 계정과 새로 차는 때까지 같으면 다른 계정 숫자가 섞인 것 → 안 보임 · 지금 못 읽어 남겨 둔 값(옛값)은 그렇다고 밝힘
+    var 첫 = ((u.들[0] || {}).줄 || [])[0];
+    u.들.forEach(function (x, n) {
+      if (n && x.잰때 && 첫 && 첫.다시 && ((x.줄 || [])[0] || {}).다시 === 첫.다시) x = { 이름: x.이름, 오류: "숫자가 섞여 숨겼어요" };
+      c.appendChild(el("div", "us-n", x.이름 + (x.잰때 ? " · " + x.잰때 + " 값" : x.옛값 ? " · 앞에 읽은 값" : ""))); if (x.오류) c.appendChild(el("div", "hp-s", "✗ " + x.오류));
       (x.줄 || []).forEach(function (z) {
         var 몫 = Math.max(0, Math.min(100, +z.쓴 || 0)), r = el("div", "us-r"); r.appendChild(el("span", "", z.말)); var 막 = el("div", "us-b"), i = el("i", 몫 > 85 ? "r" : 몫 > 60 ? "o" : ""); i.style.width = 몫 + "%"; 막.appendChild(i); r.appendChild(막);
         r.appendChild(el("b", "", 몫 + "%")); r.appendChild(el("em", "", z.다시 ? z.다시 + " 새로" : "")); c.appendChild(r);

@@ -178,6 +178,7 @@
     ".us{margin-top:16px;padding:13px 15px}.us-h{display:flex;justify-content:space-between;align-items:baseline}.us-h b{font-size:13px;color:#e8cf8f}.us-h i{font-style:normal;font-size:11.5px;color:#77736a}.us-n{font-size:12.5px;font-weight:700;color:#cfc8b8;margin:10px 0 4px}.us-r{display:grid;grid-template-columns:86px 1fr 36px 84px;gap:8px;align-items:center;font-size:11.5px;color:#99948a;padding:3px 0}.us-r b{color:#e6e0d2;text-align:right}.us-r em{font-style:normal;text-align:right;white-space:nowrap}.us-b{height:6px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden}.us-b i{display:block;height:100%;border-radius:3px;background:#C9A24B}.us-b i.o{background:#f0913a}.us-b i.r{background:#ff5a4e}" +
     ".ws-k{margin:0 0 6px;padding:0 0 4px;border-bottom:1px solid rgba(255,255,255,.06)}.ws-k .hp-chips{margin:0 -2px;padding:2px 2px 7px}.ws-k .hp-chip{min-height:40px;font-size:13.5px;padding:7px 14px}.ws-k .hp-s{margin:0 2px 7px}" +
     ".vo-r{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.06)}.vo-r.on{margin:0 -10px;padding:11px 14px;border-radius:14px;background:rgba(242,190,72,.11);border-bottom:0}.vo-p{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(242,190,72,.45);background:rgba(242,190,72,.09);color:#F6E3B0;font:inherit;font-size:16px;padding:0}.vo-p.w{width:74px;border-radius:14px;font-size:11.5px;line-height:1.25;font-weight:800}.vo-p[disabled]{opacity:.4}.vo-t{flex:1;min-width:0}.vo-t b{font-size:15px;color:#f6f1e4;margin-right:6px;word-break:break-word}.vo-t span{display:block;font-size:12.5px;line-height:1.45;color:#a9a392;margin-top:3px}" +
+    ".vo-w .hp-chips{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0 6px}.vo-w .hp-chip.on{box-shadow:0 0 0 2px rgba(243,223,166,.35)}.vo-n{margin-top:10px;padding:11px 13px;border-radius:12px;background:rgba(240,145,58,.13);color:#ffd2a6;font-size:13.5px;line-height:1.5}" +
     ".vo-t em{display:inline-block;font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#2563c9;border-radius:6px;padding:2px 7px;margin:0 4px 0 0}.vo-t em.i{background:#7a3fd0}.vo-g{flex:none;min-height:42px;padding:6px 13px;border-radius:12px;border:1px solid rgba(242,190,72,.35);background:none;color:#F6E3B0;font:inherit;font-size:13px;font-weight:800}.vo-g[disabled]{border-color:transparent;color:#e8cf8f}.vo-m{font-size:12.5px;font-weight:800;color:#e8cf8f;margin:18px 0 4px}.vo-f .hp-chips{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0 8px}" +
     ".ws.nw .ws-log{min-height:0}.ws.nw .ws-ch{flex:0 1 auto;min-height:112px;overflow-y:auto}.ws-ch{flex:none;border-top:1px solid rgba(255,255,255,.06);padding:9px 14px 7px}.ch-wide .tl-m{aspect-ratio:16/9}.ch-wide .tl-r .tl-t{width:62%;max-width:250px}.ch-grid .tl-r{flex-wrap:wrap;overflow:visible;margin:0;padding:4px 0 10px}.ch-grid .tl-r .tl-t{width:calc(33.3% - 7px);min-width:0}.ch-grid.ch-wide .tl-r .tl-t{width:calc(50% - 5px)}" +
     ".tm-pv{position:sticky;top:54px;z-index:2;margin:0 -16px 10px;padding:8px 16px 8px;background:#16161b}.tm-pv .p{position:relative;border-radius:12px;overflow:hidden;background:#0c0c10;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9}.tm-pv.s .p{aspect-ratio:auto;height:252px}.tm-pv.s.b .p{height:62vh}.tm-pv img{display:block;width:100%;height:100%;object-fit:contain;transition:opacity .2s}.tm-pv.d img{opacity:.4}.tm-pv u{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-decoration:none;white-space:nowrap;font-size:13px;font-weight:800;color:#F6E3B0;background:rgba(8,8,11,.82);border-radius:999px;padding:8px 14px}" +
@@ -536,7 +537,7 @@
     });
   }
   // 🔢 판 번호(12/27 아침 · 한판 방 부탁 「폰이 지금 몇 판인지 보이면」) = sw.js 의 V 와 늘 같이 올림 · 앱을 안 닫고 두면 옛 화면이 며칠 남으므로 새 판이 나오면 누르는 줄을 띄움
-  var 판번호 = "v116";
+  var 판번호 = "v117";
   function 새판보기() {
     if (Date.now() - (S.판본때 || 0) < 600000) return; S.판본때 = Date.now();
     제한("sw.js", { cache: "no-store" }, 10).then(function (r) { return r.text(); }).then(function (t) {
@@ -595,7 +596,7 @@
       var 판2 = el("div", "hp-grid"); 아직.forEach(function (g) { 판2.appendChild(갈타일(g)); }); b.appendChild(판2);
     }
     b.appendChild(el("div", "hp-sec", "목소리"));
-    var 목단 = el("button", "hp-pick"); 목단.type = "button"; 목단.appendChild(el("b", "", "🎙 목소리 듣고 고르기")); 목단.appendChild(el("span", "", "갈래마다 따로 정해요 · 브루와 일레븐랩스")); 목단.onclick = function () { 목소리시트("모두"); }; b.appendChild(목단);
+    var 목단 = el("button", "hp-pick"); 목단.type = "button"; 목단.appendChild(el("b", "", "🎙 목소리 듣고 고르기")); 목단.appendChild(el("span", "", "갈래마다 따로 정해요 · 브루 · 일레븐랩스 · 그래픽카드")); 목단.onclick = function () { 목소리시트("모두"); }; b.appendChild(목단);
     b.appendChild(el("div", "hp-sec", "소재 찾기"));
     var 판3 = el("div", "hp-grid g3");
     판3.appendChild(타일("🔭", "숏츠 스캐너", "", "", false, function () { S.탭 = "소재"; 새로(true); }));
@@ -687,7 +688,7 @@
     ["처음부터 끝까지", "이 편을 처음부터 끝까지 맡아 주세요. 스킬을 읽고 지금 끝난 단계 다음부터 이어서 하고, 단계마다 알림을 남겨 주세요."],
     ["검수만", "지금 완성본을 스킬의 검수 차례대로 검사하고, 걸린 것과 고칠 것을 숫자와 함께 알려 주세요. 고치지는 말고 보고만."],
     ["썸네일·제목·설명", "이 편의 썸네일 짝 두 벌과 제목 두 개, 설명문을 스킬대로 만들어 보관 폴더에 넣어 주세요."],
-    ["저장·뒷정리", "완성본·썸네일·SEO(·쇼츠와 쇼츠 SEO)만 D:\\스타기록실 보관 폴더에 남기고 편 폴더의 찌꺼기를 휴지통으로 정리해 주세요."]];      // PC 한판 연예.js 「맡길말」 과 같은 글
+    ["저장·뒷정리", "완성본·썸네일·SEO(·쇼츠와 쇼츠 SEO)만 D:\\완성영상 의 그 채널 폴더에 남기고 편 폴더의 찌꺼기를 휴지통으로 정리해 주세요."]];      // PC 한판 연예.js 「맡길말」 과 같은 글
   // 12/27 새벽 사장님 「모든 한판에 다 에이전트 붙이는 거다 · 폰 작업실까지 싹 다 해 놔」(한판 방 덧) = 나머지 갈래 열넷도 같은 부품 · 맡기는 글 둘은 PC 한판 연예.js 「맡김들」 과 같은 글(보관 자리가 갈래마다 달라서)
   var 맡길말갈래 = [맡길말[0], 맡길말[1],
     ["썸네일·제목·설명", "이 편의 제목과 올릴 글(필요한 갈래면 썸네일도)을 스킬대로 만들어 편 폴더에 넣어 주세요."],
@@ -1082,6 +1083,9 @@
   // ══ 🎙 목소리 ══ (12/28 v113 · 사장님 「폰작업실에도 오늘 프로그램에 추가한 거 다 연결시켜 줘」(한판 방 전함) · 한판 앱\\목소리고르기.py)
   //   길 = 작업실과 같은 빠른 길 · 목록 = 칸 「*목소리」 · 고르기·듣기 답 = 칸(목소리답, 번호) · 소리 = 칸(목소리소리, 번호:조각) · 줄 = [번호, 이름, 표, 무리, 결, 설명, 들] · 들 2 = 처음 들을 때 일레븐 크레딧이 조금 들어 두 번 눌러야 들음
   var 목갈래 = [["모두", "전체 듣기"], ["해짜", "해외 쇼츠"], ["역사", "역사쇼츠"], ["유물", "유물 쇼츠"], ["감동", "나라 감동"], ["인물이슈", "한국 인물이슈"], ["정치썰", "정치 쇼츠"], ["쇼핑", "쇼핑 쇼츠"], ["한판", "한판 롱폼"], ["빠른", "바로굽기"], ["연예", "연예이슈"], ["정치롱폼", "정치이슈"], ["해외인터뷰", "해외인터뷰"]];
+  //   ★12/29 v117 읽는 길 셋★ = 지금 길의 목록은 칸 「*목소리」, 다른 길의 목록은 「*목소리@길」 · f.로 = 들여다보는 다른 길(비면 지금 길) · 길 단추 = 같은 목소리가 있으면 바로 바뀌고, 없으면(고르게) 아직 안 바뀐 채 그 길 목록이 열림
+  var 목길들 = [["브루", "브루", "브루로 읽어요"], ["일레븐", "일레븐랩스", "일레븐랩스로 읽어요"], ["지인", "그래픽카드 대여", "그래픽카드를 잠깐 빌려 지인 목소리로 읽어요 · 읽을 때마다 돈이 조금 들어요"]], 목쇼츠 = ["해짜", "역사", "유물", "감동", "인물이슈", "정치썰", "쇼핑"];
+  function 목길말(k, i) { return (목길들.filter(function (o) { return o[0] === k; })[0] || [k, k, ""])[i || 1]; }
   function 목통(키) {
     var 모 = S.목통 = S.목통 || {};
     if (!모[키]) { 모[키] = { 판: null, 때: 0, 알린: 0, 산: 0, 못: "" }; try { 모[키].판 = JSON.parse(localStorage.getItem("hw_hp_vo_" + 키) || "null"); } catch (e) {} }
@@ -1096,6 +1100,7 @@
         (function 차례() {
           칸읽기("목소리답", n).then(function (v) {
             if (!v) return Date.now() - 때 > 끝초 ? 풀({ 됨: false, 글: "컴퓨터에서 답이 없어요 — 한판이 꺼져 있을 수 있어요" }) : setTimeout(차례, 1500);
+            if (!v.조각) return 풀({ 됨: v.됨, 글: v.글, 소: "", 고르게: v.고르게, 카드: v.카드 });
             var 수들 = []; for (var i = 0; i < (v.조각 || 0); i++) 수들.push(i);
             Promise.all(수들.map(function (i) { return 칸읽기("목소리소리", n + ":" + i).then(function (x) { return x || 칸읽기("목소리소리", n + ":" + i); }); })).then(function (모) { 풀(모.some(function (x) { return !x; }) ? { 됨: false, 글: "소리를 다 못 받았어요 — 다시 눌러 주세요" } : { 됨: v.됨, 글: v.글, 소: 모.map(function (x) { return x.소; }).join("") }); });
           });
@@ -1104,59 +1109,83 @@
     });
   }
   function 목소리시트(키, 뒤) {
-    var f = S.목폼 = S.목폼 || { 키: 키 }, 소 = S.목소 = S.목소 || new Audio(), 담 = S.목담 = S.목담 || {}, 뜬 = null, 돎 = null, 곳 = null, 지문 = "", 도는 = "", 받는 = "", 고르는 = "", 고정 = !!뒤;
-    if (고정 || f.키 !== 키) { S.목폼 = f = { 키: 키 }; } f.찾 = f.찾 || ""; f.길 = f.길 || ""; f.결 = f.결 || "";
+    var f = S.목폼 = S.목폼 || { 키: 키 }, 소 = S.목소 = S.목소 || new Audio(), 담 = S.목담 = S.목담 || {}, 뜬 = null, 돎 = null, 곳 = null, 지문 = "", 도는 = "", 받는 = "", 고르는 = "", 고정 = !!뒤, 번 = 0, 연 = Date.now(), 카중 = "";
+    if (고정 || f.키 !== 키) { S.목폼 = f = { 키: 키 }; } f.찾 = f.찾 || ""; f.길 = f.길 || ""; f.결 = f.결 || ""; f.로 = f.로 || "";
+    function 통() { return 목통(f.키 + (f.로 ? "@" + f.로 : "")); }
+    function 열쇠(v) { return ((통().판 || {}).길키 === "지인" ? "지인:" : "") + (v[0] || v[1]); }      // 만보·제인은 브루에도 지인에도 있어 소리를 따로 둠
     function 살() { return S.시트 === 뜬 && !!뜬; }
     function 키이름() { return (목갈래.filter(function (o) { return o[0] === f.키; })[0] || ["", f.키])[1]; }
     function 멈춤() { try { 소.pause(); } catch (e) {} 도는 = ""; }
     function 틀기(열) { 도는 = 열; 소.onended = function () { if (도는 === 열) { 도는 = ""; 그림(); } }; 소.src = 담[열]; var p = 소.play(); if (p && p.catch) p.catch(function () { if (도는 === 열) { 도는 = ""; 그림(); 알림띠("소리를 받아 두었어요 — ▶ 를 한 번 더 눌러 주세요"); } }); 그림(); }
     function 듣기(v, b) {
-      var 열 = v[0] || v[1]; if (도는 === 열) { 멈춤(); return 그림(); } if (담[열]) { 멈춤(); return 틀기(열); } if (받는) return 알림띠("앞의 소리를 받는 중이에요 — 잠깐만요");
+      var 열 = 열쇠(v), 지인 = 열.indexOf("지인:") === 0; if (도는 === 열) { 멈춤(); return 그림(); } if (담[열]) { 멈춤(); return 틀기(열); } if (받는) return 알림띠("앞의 소리를 받는 중이에요 — 잠깐만요");
       function 가() {
         멈춤(); 받는 = 열; try { 소.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; var q = 소.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {} 그림();      // 누른 그 순간 한 번 틀어 두어야 나중에 온 소리가 막히지 않음(아이폰)
-        목일(f.키, { 일: "듣기", id: v[0], 이름: v[1], 돈: v[6] === 2 ? 1 : 0 }).then(function (r) { 받는 = ""; if (r.됨 && r.소) { if (Object.keys(담).length > 40) Object.keys(담).slice(0, 10).forEach(function (k) { delete 담[k]; }); 담[열] = r.소; v[6] = 1; if (살()) return 틀기(열); } else 알림띠("✗ " + (r.글 || "소리를 못 받았어요")); 그림(); });
+        목일(f.키, { 일: "듣기", id: v[0], 이름: v[1], 돈: v[6] === 2 ? 1 : 0, 길: 지인 ? "지인" : undefined }).then(function (r) { 받는 = ""; if (r.됨 && r.소) { if (Object.keys(담).length > 40) Object.keys(담).slice(0, 10).forEach(function (k) { delete 담[k]; }); 담[열] = r.소; v[6] = 1; if (살()) return 틀기(열); } else 알림띠("✗ " + (r.글 || "소리를 못 받았어요")); 그림(); });
       }
       if (v[6] === 2) 두번(b, 가, "한 번 더 = 크레딧 조금"); else 가();
     }
     function 바꾸기(몸, 이름) {
-      if (고르는) return; var 키0 = f.키, st = 목통(키0); 고르는 = 몸.id || 몸.이름 || "*"; 그림();
+      if (고르는) return; var 키0 = f.키, st = 목통(키0), 본판 = 통().판; 고르는 = 몸.일 === "길" ? "길:" + 몸.길 : 몸.id || 몸.이름 || "*"; 그림();
       목일(키0, 몸).then(function (r) {
-        고르는 = ""; 알림띠(r.됨 ? r.글 || "바꿨어요" : "✗ " + (r.글 || "안 됐어요"));
-        if (r.됨) { if (이름) { if (st.판) { st.판.고른 = { id: 몸.id || "", 이름: 이름 }; st.판.처음 = st.판.처음 || st.판.길 !== "브루"; } var 채 = 채널통(키0); if (채.판 && 채.판.목소리) 채.판.목소리.이름 = 이름; } else if (채널통(키0).판) 채널통(키0).알린 = 채널통(키0).산 = 0; st.산 = 0; st.알린 = Date.now(); 차례(); }
+        고르는 = ""; 알림띠(r.됨 ? r.글 || "바꿨어요" : r.고르게 ? r.글 || "이 길에서 쓸 목소리를 골라 주세요" : "✗ " + (r.글 || "안 됐어요"));
+        if (r.고르게 && f.키 === 키0) { 목통(키0 + "@" + 몸.길).알린 = 0; 목통(키0 + "@" + 몸.길).산 = 0; f.로 = 몸.길; f.결 = ""; if (살()) { 시트다시(); 차례(); } return; }      // 아직 안 바뀜 = 그 길의 목록에서 고르시게
+        if (r.됨 && 몸.일 === "길") { st.판 = null; st.못 = ""; st.산 = 0; st.알린 = Date.now(); if (f.키 === 키0) { f.로 = ""; f.결 = ""; if (살()) { 시트다시(); 차례(); } } return; }
+        if (r.됨) { if (이름) { if (본판 && 본판 !== st.판) { st.판 = JSON.parse(JSON.stringify(본판)); st.못 = ""; } if (f.키 === 키0) f.로 = ""; if (st.판) { st.판.고른 = { id: 몸.id || "", 이름: 이름 }; if (몸.길) st.판.지금길 = 몸.길; st.판.처음 = st.판.처음 || 목쇼츠.indexOf(키0) >= 0; } var 채 = 채널통(키0); if (채.판 && 채.판.목소리) 채.판.목소리.이름 = 이름; } else if (채널통(키0).판) 채널통(키0).알린 = 채널통(키0).산 = 0; st.산 = 0; st.알린 = Date.now(); 차례(); }
         그림();
       });
     }
     function 줄하나(v, 판) {
-      var 열 = v[0] || v[1], 켬 = f.키 !== "모두" && (판.길 === "브루" ? v[1] === 판.고른.이름 : !!v[0] && v[0] === 판.고른.id), r = el("div", "vo-r" + (켬 ? " on" : "")), 돈 = v[6] === 2 && !담[열];
+      var 열 = 열쇠(v), 켬 = f.키 !== "모두" && (!판.지금길 || 판.지금길 === 판.길키) && (판.길 !== "일레븐랩스" || !판.고른.id ? !!판.고른.이름 && v[1] === 판.고른.이름 : v[0] === 판.고른.id), r = el("div", "vo-r" + (켬 ? " on" : "")), 돈 = v[6] === 2 && !담[열];
       var p = el("button", "vo-p" + (돈 ? " w" : ""), 받는 === 열 ? "⏳" : 도는 === 열 ? "■" : 돈 ? "▶ 만들어 듣기" : "▶"); p.type = "button"; p.setAttribute("aria-label", v[1] + " 듣기"); p.disabled = !v[6]; p.onclick = function () { 듣기(v, p); }; r.appendChild(p);
       var t = el("div", "vo-t"); t.appendChild(el("b", "", v[1])); (판.표들[v[2]] || []).forEach(function (x) { t.appendChild(el("em", x.charAt(0) === "일" ? "i" : "", x)); }); var 설 = [판.결들[v[4]], v[5]].filter(Boolean).join(" · "); if (!v[6]) 설 += (설 ? " · " : "") + "예시 소리 없음"; if (설) t.appendChild(el("span", "", 설)); r.appendChild(t);
-      if (f.키 !== "모두") { var g = el("button", "vo-g", 켬 ? "✓ 쓰는 중" : 고르는 === 열 ? "바꾸는 중" : "고르기"); g.type = "button"; g.disabled = 켬 || !!고르는; g.onclick = function () { 바꾸기({ 일: "고르기", id: v[0], 이름: v[1] }, v[1]); }; r.appendChild(g); }
+      if (f.키 !== "모두") { var g = el("button", "vo-g", 켬 ? "✓ 쓰는 중" : 고르는 === (v[0] || v[1]) ? "바꾸는 중" : "고르기"); g.type = "button"; g.disabled = 켬 || !!고르는; g.onclick = function () { 바꾸기({ 일: "고르기", id: v[0], 이름: v[1], 길: 판.길키 || undefined }, v[1]); }; r.appendChild(g); }
       return r;
     }
+    function 길칸(c, 판) {                                // 읽는 길 = 지금 쓰는 길에만 ✓ 와 금색
+      if (!판.지금길) return; var w = el("div", "vo-w"), d = el("div", "hp-chips"); c.appendChild(el("div", "hp-lbl", "읽는 길"));
+      목길들.forEach(function (o) { var 켬 = o[0] === 판.지금길, b = el("button", "hp-chip" + (켬 ? " on" : ""), 고르는 === "길:" + o[0] ? "바꾸는 중…" : (켬 ? "✓ " : "") + o[1]); b.type = "button"; b.setAttribute("aria-pressed", 켬); b.disabled = !!고르는; b.onclick = function () { if (!켬) return 바꾸기({ 일: "길", 길: o[0] }, ""); if (f.로) { f.로 = ""; f.결 = ""; 시트다시(); 차례(); } }; d.appendChild(b); });
+      w.appendChild(d); c.appendChild(w);
+    }
+    function 카드일(몸) {
+      if (카중) return; 카중 = 몸.일; 그림();
+      목일("모두", 몸).then(function (r) { 카중 = ""; if (r.카드) S.지인칸 = { 값: r.카드, 때: Date.now() }; if (!r.됨 || r.글) 알림띠((r.됨 ? "" : "✗ ") + (r.글 || "안 됐어요")); 그림(); });
+    }
+    function 지인칸() {                                   // 🎮 지인 목소리 = 그래픽카드를 빌려 읽음 · 돈이 나갈 수 있게 하는 설정과 반납은 두 번 눌러야 됨
+      var c = el("div", "hp-card"), 카 = S.지인칸 && Date.now() - S.지인칸.때 < 300000 ? S.지인칸.값 : null; c.appendChild(el("div", "hp-lbl", "🎮 지인 목소리 (그래픽카드 대여)"));
+      if (!카) { c.appendChild(el("div", "hp-s", "읽을 때만 그래픽카드를 빌렸다가 돌려줘요")); var 봄 = 단추(카중 ? "보는 중…" : "지금 상태 보기", "sm ghost", function () { 카드일({ 일: "카드" }); }); 봄.disabled = !!카중; 봄.style.marginTop = "10px"; c.appendChild(봄); return c; }
+      c.appendChild(el("div", "hp-t", 카.모름 ? "빌린 것이 있는지 확인을 못 했어요" : 카.몇 ? "지금 " + 카.몇 + "대 빌리는 중 · 한 시간에 " + 카.시간당 + "달러" : "지금 빌린 것 없음")); c.appendChild(el("div", "hp-s", "지금까지 모두 " + 카.달러 + "달러 썼어요"));
+      c.appendChild(el("div", "hp-lbl", "언제 쓸까요")); var w = el("div", "vo-w"), d = el("div", "hp-chips");
+      [["브루안될때", "브루가 안 될 때만"], ["늘", "늘 지인 목소리"], ["끔", "안 쓰기"]].forEach(function (o) { var 켬 = o[0] === 카.모드, b = el("button", "hp-chip" + (켬 ? " on" : ""), (켬 ? "✓ " : "") + o[1]); b.type = "button"; b.setAttribute("aria-pressed", 켬); b.disabled = !!카중; b.onclick = function () { if (켬) return; function 가() { 카드일({ 일: "카드모드", 모드: o[0] }); } if (o[0] === "끔") 가(); else 두번(b, 가, "한 번 더 = 돈이 들 수 있어요"); }; d.appendChild(b); });
+      w.appendChild(d); c.appendChild(w);
+      if (카.몇 || 카.모름) { var 반 = 단추(카중 === "카드반납" ? "돌려주는 중…" : "지금 반납하기", "sm ghost", function () { 두번(반, function () { 카드일({ 일: "카드반납" }); }, "한 번 더 = 읽는 중이면 끊겨요"); }); 반.disabled = !!카중; 반.style.marginTop = "8px"; c.appendChild(반); }
+      return c;
+    }
     function 그림() {
-      if (!살() || !곳 || !곳.isConnected) return; var st = 목통(f.키), 판 = st.판, 새 = JSON.stringify([f, 판 && [판.고른, 판.처음, 판.줄.length], !!판, st.못, 도는, 받는, 고르는]); if (새 === 지문) return; 지문 = 새;
+      if (!살() || !곳 || !곳.isConnected) return; var st = 통(), 판 = st.판, 새 = JSON.stringify([f, 카중, S.지인칸, 판 && [판.고른, 판.처음, 판.지금길, 판.길키, 판.줄.length], !!판, st.못, 도는, 받는, 고르는]); if (새 === 지문) return; 지문 = 새;
       곳.innerHTML = ""; if (!판) { if (st.못) { 곳.appendChild(el("div", "hp-s", "✗ " + st.못)); 곳.appendChild(단추("다시", "sm ghost", function () { st.못 = ""; st.알린 = 0; 그림(); 차례(); })); } else 곳.appendChild(기다림줄("목소리를 가져오는 중 (처음엔 30초~1분)", true)); return; }
       if (f.키 !== "모두") {
-        var c = el("div", "hp-card"); c.appendChild(el("div", "hp-lbl", 키이름() + " 목소리")); c.appendChild(el("div", "hp-t", 판.고른.이름 || "알아서 고르기")); if (판.덧말) c.appendChild(el("div", "hp-s", 판.덧말)); c.appendChild(el("div", "hp-s", 판.길 === "브루" ? "롱폼은 브루로 녹음해요" : "쇼츠는 일레븐랩스로 녹음해요"));
+        var c = el("div", "hp-card"); c.appendChild(el("div", "hp-lbl", 키이름() + " 목소리")); c.appendChild(el("div", "hp-t", 판.고른.이름 || "알아서 고르기")); if (판.덧말) c.appendChild(el("div", "hp-s", 판.덧말)); c.appendChild(el("div", "hp-s", 판.지금길 ? 목길말(판.지금길, 2) : 판.길 + "로 읽어요")); 길칸(c, 판);
+        if (판.지금길 && 판.길키 !== 판.지금길) { c.appendChild(el("div", "vo-n", "아직 안 바뀌었어요. 아래에서 목소리를 고르면 " + 목길말(판.길키) + "로 바뀌어요.")); }
         if (판.처음) { var 처 = 단추(고르는 === "*" ? "바꾸는 중…" : "↺ 처음 목소리로", "sm ghost", function () { 두번(처, function () { 바꾸기({ 일: "처음으로" }, ""); }, "한 번 더 = 처음 목소리로"); }); 처.disabled = !!고르는; 처.style.marginTop = "10px"; c.appendChild(처); } 곳.appendChild(c);
-      } else 곳.appendChild(el("div", "hp-s", "여기서는 듣기만 해요. 바꾸려면 위에서 갈래를 먼저 골라 주세요."));
+      } else 곳.appendChild(el("div", "hp-s", "여기서는 듣기만 해요. 목소리나 읽는 길을 바꾸려면 위에서 갈래를 먼저 골라 주세요.")), 곳.appendChild(지인칸());
       var 보 = 판.줄.filter(function (v) { return (!f.길 || (판.표들[v[2]] || []).some(function (x) { return x.indexOf(f.길) === 0; })) && (!f.결 || 판.결들[v[4]] === f.결) && (!f.찾 || (v[1] + v[5] + 판.결들[v[4]]).toLowerCase().indexOf(f.찾.toLowerCase()) >= 0); }), 무 = -1;
       곳.appendChild(el("div", "hp-s", 보.length + "개" + (보.some(function (v) { return v[6] === 2; }) ? " · 「만들어 듣기」 는 처음 한 번만 일레븐랩스 크레딧이 조금 들어요" : "")));
       보.forEach(function (v) { if (v[3] !== 무) { 무 = v[3]; 곳.appendChild(el("div", "vo-m", 판.무리들[무] || "그 밖")); } 곳.appendChild(줄하나(v, 판)); });
       if (!보.length) 곳.appendChild(el("div", "hp-empty", "맞는 목소리가 없어요"));
     }
     function 차례() {
-      clearTimeout(돎); if (!살()) return; var 키0 = f.키, st = 목통(키0);
+      clearTimeout(돎); var 내 = ++번; if (!살()) return; var 키0 = f.키, 로0 = f.로, st = 통();
       if (document.hidden || !S.상태통로 || !S.통로) return void (돎 = setTimeout(차례, 3000));
-      if (Date.now() - st.알린 > (st.산 ? 600000 : 60000)) { st.알린 = Date.now(); 채널신호("목소리", 키0, "", 번호열둘()).then(function (됨) { if (!됨) st.알린 = 0; }); }
-      칸읽기(키0, "*목소리").then(function (v) {
-        if (v && v.때 > st.때 && !고르는) { var 처음판 = !st.판; st.때 = v.때; if (v.때 > Date.now() - 21600000) st.산 = Date.now(); if (v.목소리판) { st.판 = v.목소리판; st.못 = ""; try { localStorage.setItem("hw_hp_vo_" + 키0, JSON.stringify(v.목소리판)); } catch (e) {} if (처음판 && 살()) 시트다시(); } else st.못 = v.오류 || ""; }
-        그림(); if (살()) 돎 = setTimeout(차례, st.산 && Date.now() - st.알린 > 30000 ? 20000 : 3000);
+      if (Date.now() - st.알린 > (st.산 ? 600000 : 60000)) { st.알린 = Date.now(); 채널신호("목소리", 키0, 로0, 번호열둘()).then(function (됨) { if (!됨) st.알린 = 0; }); }
+      칸읽기(키0, "*목소리" + (로0 ? "@" + 로0 : "")).then(function (v) {
+        if (v && v.때 > st.때 && !고르는 && (!로0 || v.때 > 연 - 120000)) { var 처음판 = !st.판; st.때 = v.때; if (v.때 > Date.now() - 21600000) st.산 = Date.now(); if (v.목소리판) { st.판 = v.목소리판; st.못 = ""; if (!로0) try { localStorage.setItem("hw_hp_vo_" + 키0, JSON.stringify(v.목소리판)); } catch (e) {} if (처음판 && 살() && 내 === 번) 시트다시(); } else st.못 = v.오류 || ""; }
+        그림(); if (살() && 내 === 번) 돎 = setTimeout(차례, st.산 && Date.now() - st.알린 > 30000 ? 20000 : 3000);
       });
     }
     시트("🎙 목소리", function (sh) {
-      var 판 = 목통(f.키).판, 갈 = null;
-      if (!고정) { 갈 = 칩줄(목갈래, f.키, function (v) { 멈춤(); f.키 = v; f.결 = ""; f.길 = ""; 시트다시(); 차례(); }); sh.appendChild(갈); setTimeout(function () { var 켠 = 갈.querySelector(".on"); if (켠 && 켠.offsetLeft > 200) 갈.scrollLeft = 켠.offsetLeft - 60; }, 0); }
+      var 판 = 통().판, 갈 = null;
+      if (!고정) { 갈 = 칩줄(목갈래, f.키, function (v) { 멈춤(); f.키 = v; f.결 = ""; f.길 = ""; f.로 = ""; 시트다시(); 차례(); }); sh.appendChild(갈); setTimeout(function () { var 켠 = 갈.querySelector(".on"); if (켠 && 켠.offsetLeft > 200) 갈.scrollLeft = 켠.offsetLeft - 60; }, 0); }
       var 거 = el("div", "vo-f"); sh.appendChild(거); 거.appendChild(입력("이름이나 느낌으로 찾기", f.찾, function (v) { f.찾 = v.trim(); 그림(); }));
       if (판) { if (판.표들.some(function (L) { return L.some(function (x) { return x.indexOf("브루") === 0; }); }) && 판.표들.some(function (L) { return L.some(function (x) { return x.indexOf("일레") === 0; }); })) 거.appendChild(칩줄([["", "브루 + 일레븐랩스"], ["브루", "브루만"], ["일레", "일레븐랩스만"]], f.길, function (v) { f.길 = v; 시트다시(); })); 거.appendChild(칩줄([["", "모든 느낌"]].concat(판.결들.filter(Boolean).map(function (v) { return [v, v]; })), f.결, function (v) { f.결 = v; 시트다시(); })); }
       곳 = el("div"); sh.appendChild(곳); 지문 = ""; setTimeout(그림, 0);
@@ -1233,29 +1262,46 @@
   //   길 = 작업실과 같은 빠른 길(「추천」 읽기 · 「추천일」 찾기·안 할래) · 찾기 = 클로드 한 번 + 유튜브 검색 한도 → 두 번 눌러야 시작 · 「이 소재로 만들기」 = 새 작업방 글 칸에 채우기만(시작은 사장님)
   var 추천갈래 = { 연예: { 칸: "hw_hp_rec", 일: "스타기록실 연예이슈 롱폼", 말: "본인 말" }, 정치롱폼: { 칸: "hw_hp_rec_정치롱폼", 일: "정치이슈 롱폼", 말: "실제로 한 말", 답: "정부·여당 쪽 답" },
     해외인터뷰: { 칸: "hw_hp_rec_해외인터뷰", 일: "해외인터뷰 롱폼", 말: "실제로 한 말", 답: "다르게 보는 쪽", 꼴들: ["휴대폰 재생", "태블릿 판결문", "사건 관계도", "숫자 지우고 고치기", "번호 딱지 쌓기", "묻는 사람 노랑 자막"], 켠꼴: ["숫자 지우고 고치기", "번호 딱지 쌓기", "묻는 사람 노랑 자막"] } };      // 한판 갈래 키 → 폰 기억 칸 · 만들어 달라는 말 · 「본인말」 이름표(PC 한판 연예.js·정치롱폼.js 와 같은 글)
-  function 소재글(x, 올릴날, 갈래, 꼴) {                          // 한판 화면\연예.js 소재글() 과 같은 꼴 · 폰 한 통 한도(1,600자)를 넘으면 근거 기사만 앞의 둘로 줄임
-    function 짓(몇) {
-      return ["소재: " + x.인물 + " — " + x.한줄, 올릴날 && "올릴 날: " + 올릴날, "왜 지금: " + (x.왜지금 || ""), "우리 잡는 법: " + (x.뒤집힘 || ""), "제목 ①: " + ((x.제목 || [])[0] || ""), "제목 ②: " + ((x.제목 || [])[1] || ""),
-        "썸네일 문구: " + (x.썸네일 || []).join(" / "), "첫 문장: " + (x.첫문장 || ""), "큰 물음: " + (x.큰물음 || ""), "장: " + (x.장 || []).join(" → "), "화면 찾는 말: " + (x.화면찾는말 || []).join(" · "), x.원본 && x.원본.주소 && "원본 인터뷰: " + x.원본.채널 + " 「" + x.원본.제목 + "」 " + x.원본.올린날 + " " + x.원본.주소, x.본인말 && 추천갈래[갈래].말 + ": " + x.본인말, x.상대답 && 추천갈래[갈래].답 + ": " + x.상대답,
-        "근거 기사: " + (x.근거 || []).slice(0, 몇).map(function (g) { return g.매체 + " " + g.날짜 + " " + g.주소; }).join(" / "), "조심: " + (x.조심 || "")].filter(Boolean).join("\n");
+  //   ★12/29 v117 나라 고르기★(사장님 「추천받기 넣어줘야해」 · 한판 방 전함) = 나라 단추는 고르기만 · 찾기는 「○○ 추천받기」 를 두 번 눌러야 시작 · 칸·폰 기억은 나라마다 따로(「*추천@일본」) · 나라 이름은 한판이 준 「나라들」
+  function 소재글(x, 판, 갈래, 꼴) {                             // 한판 화면\\연예.js·정치롱폼.js 소재글() 과 같은 꼴 · 폰 한 통에 안 들어가면 근거 기사부터 줄이고, 「머리」(다른 나라 편에 한국 채널 이름·목소리가 붙지 않게 하는 두 줄)는 끝까지 남김
+    var 올릴날 = 판.올릴날;
+    function 짓(몇, 뺄) {
+      function 넣(이) { return 뺄.indexOf(이) < 0; }
+      return [판.머리, x.인연 && "그 나라와의 인연: " + x.인연, "소재: " + x.인물 + " — " + x.한줄, 넣("누구") && x.누구 && "누구: " + x.누구, x.뜻 && "한국어 뜻: " + x.뜻, 올릴날 && "올릴 날: " + 올릴날, 넣("왜") && "왜 지금: " + (x.왜지금 || ""), "우리 잡는 법: " + (x.뒤집힘 || ""), "제목 ①: " + ((x.제목 || [])[0] || ""), "제목 ②: " + ((x.제목 || [])[1] || ""),
+        "썸네일 문구: " + (x.썸네일 || []).join(" / "), "첫 문장: " + (x.첫문장 || ""), "큰 물음: " + (x.큰물음 || ""), 넣("장") && "장: " + (x.장 || []).join(" → "), 넣("화면") && "화면 찾는 말: " + (x.화면찾는말 || []).join(" · "), x.원본 && x.원본.주소 && "원본 인터뷰: " + x.원본.채널 + " 「" + x.원본.제목 + "」 " + x.원본.올린날 + " " + x.원본.주소, 넣("말") && x.본인말 && 추천갈래[갈래].말 + ": " + x.본인말, 넣("답") && x.상대답 && 추천갈래[갈래].답 + ": " + x.상대답,
+        몇 && "근거 기사: " + (x.근거 || []).slice(0, 몇).map(function (g) { return g.매체 + " " + g.날짜 + " " + g.주소; }).join(" / "), "조심: " + (x.조심 || "")].filter(Boolean).join("\n");
     }
-    var 글 = 짓(99), 끝 = (꼴 || []).length ? "\n이 편에 꼭 쓸 꼴: " + 꼴.join(" · ") : "", 자 = 1450 - 끝.length; if (글.length > 자) 글 = 짓(2); if (글.length > 자) 글 = 짓(1);
-    return "이 소재로 " + 추천갈래[갈래].일 + " 한 편을 만들어 줘.\n" + 글 + 끝;
+    var 첫 = (판.맡길말 || "이 소재로 " + 추천갈래[갈래].일 + " 한 편을 만들어 줘.") + "\n", 끝 = (꼴 || []).length ? "\n이 편에 꼭 쓸 꼴: " + 꼴.join(" · ") : "", 글 = "", 단계 = [[99, []], [2, []], [1, []], [1, ["누구"]], [1, ["누구", "화면"]], [1, ["누구", "화면", "장"]], [0, ["누구", "화면", "장"]], [0, ["누구", "화면", "장", "왜"]], [0, ["누구", "화면", "장", "왜", "답"]], [0, ["누구", "화면", "장", "왜", "답", "말"]]];
+    for (var i = 0; i < 단계.length; i++) { 글 = 첫 + 짓(단계[i][0], 단계[i][1]) + (i && x.번호 ? "\n[줄임] 근거 기사와 빠진 줄은 컴퓨터 소재 추천 " + x.번호 + " 번에 다 있음" : "") + 끝; if (JSON.stringify(글).length <= 1600) return 글; }
+    return 글.slice(0, 1500 - 끝.length) + 끝;
   }
   function 추천시트(갈래, 뒤, 고름) {
-    var 다st = S.추천 = S.추천 || {}, st = 다st[갈래] = 다st[갈래] || { 판: null, 때: 0, 알린: 0, 산: 0, 일: null, 못: "", 날: "", 펼: {} }, 연 = Date.now(), 돎 = 0, 번 = 0, 지문 = "", 곳 = null;
-    if (!st.판) { try { var 옛 = JSON.parse(localStorage.getItem(추천갈래[갈래].칸) || "null"); if (옛 && 옛.판) { st.판 = 옛.판; st.때 = 옛.때; } } catch (e) {} }
-    st.알린 = st.산 = 0;
+    var 다st = S.추천 = S.추천 || {}, 나라 = (S.추천나라 = S.추천나라 || {})[갈래] || "", st = null, 연 = Date.now(), 돎 = 0, 번 = 0, 지문 = "", 곳 = null, 꼴들 = 추천갈래[갈래].꼴들;      // 나라 = "" 이면 한국
+    function 기억칸() { return 추천갈래[갈래].칸 + (나라 ? "_" + 나라 : ""); }
+    function 열기(나) {
+      var 날 = st && st.날, 꼴 = st && st.꼴, 키 = 갈래 + (나 ? "@" + 나 : ""); 나라 = S.추천나라[갈래] = 나; st = 다st[키] = 다st[키] || { 판: null, 때: 0, 알린: 0, 산: 0, 일: null, 못: "", 날: "", 펼: {} };
+      if (!st.판) { try { var 옛 = JSON.parse(localStorage.getItem(기억칸()) || "null"); if (옛 && 옛.판) { st.판 = 옛.판; st.때 = 옛.때; } } catch (e) {} }
+      if (st.일 && Date.now() - st.일.때 > 100000) st.일 = null;      // 다른 나라를 보는 사이에 끝났을 것 = 되돌리지 않고 새로 읽음
+      st.알린 = st.산 = 0; if (날) st.날 = 날; if (!st.날 || st.날 < 날글(0)) st.날 = 날글(2); if (꼴들 && !st.꼴) st.꼴 = 꼴 || 추천갈래[갈래].켠꼴.slice();      // 해외인터뷰 = 켠 꼴이 「이 소재로 만들기」 글 끝에 붙음
+    }
+    function 나라들() { var L = st.판 && st.판.나라들; if (L && L.length) return L; try { return JSON.parse(localStorage.getItem("hw_hp_rec_nara_" + 갈래) || "[]"); } catch (e) { return []; } }
+    function 나라말() { var x = 나라들().filter(function (o) { return o[0] === (나라 || "한국"); })[0]; return x ? x[1] + (x[3] === "한류" ? " 한류" : "") : ""; }
+    function 나라바꿈(키) { if (키 === (나라 || "한국")) return; 열기(키 === "한국" ? "" : 키); 지문 = ""; 그림(); 차례(); }      // 고르기만 = 찾기는 안 시킴(이미 찾아 둔 것만 읽음)
+    function 나라칸() {
+      var L = 나라들(), 지 = L.filter(function (o) { return o[0] === (나라 || "한국"); })[0] || L[0], 묶 = []; if (!지) return null; L.forEach(function (o) { if (묶.indexOf(o[3]) < 0) 묶.push(o[3]); });
+      var c = el("div", "vo-w"); c.appendChild(el("div", "hp-lbl", "어느 나라"));
+      if (묶.length > 1) c.appendChild(칩줄(묶.map(function (m) { return [m, (m === 지[3] ? "✓ " : "") + (m === "한류" ? "🌊 한류" : m)]; }), 지[3], function (m) { var 새 = L.filter(function (o) { return o[3] === m && o[1] === 지[1]; })[0] || L.filter(function (o) { return o[3] === m; })[0]; if (새) 나라바꿈(새[0]); }));
+      c.appendChild(칩줄(L.filter(function (o) { return o[3] === 지[3]; }).map(function (o) { return [o[0], (o === 지 ? "✓ " : "") + o[2] + " " + o[1]]; }), 지[0], 나라바꿈)); return c;
+    }
     function 날글(더) { var d = new Date(Date.now() + 더 * 86400000), 둘 = function (n) { return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + 둘(d.getMonth() + 1) + "-" + 둘(d.getDate()); }
-    if (!st.날 || st.날 < 날글(0)) st.날 = 날글(2);
+    열기(나라);
     function 시키기(몸, 미리) {
       if (st.일) return 알림띠("앞의 것을 보내는 중이에요 — 잠깐만요");
       if (!S.통로 || !S.열쇠) return 알림띠("아직 한판 통로가 없어요 — 10분 안에 실려요");
-      var 일 = st.일 = { n: 번호열둘(), 때: Date.now(), 이: 몸.일, 전: st.판 ? JSON.parse(JSON.stringify(st.판)) : null }; if (미리 && st.판) 미리(st.판);
-      채널신호("추천일", 갈래, JSON.stringify(몸), 일.n).then(function (됨) { if (!됨 && st.일 === 일) { st.일 = null; st.판 = 일.전; 알림띠("못 보냈어요(인터넷) — 다시 눌러 주세요"); 그림(); } });
+      var 제 = st, 일 = st.일 = { n: 번호열둘(), 때: Date.now(), 이: 몸.일, 전: st.판 ? JSON.parse(JSON.stringify(st.판)) : null }; if (미리 && st.판) 미리(st.판); if (나라) 몸.나라 = 나라;
+      채널신호("추천일", 갈래, JSON.stringify(몸), 일.n).then(function (됨) { if (!됨 && 제.일 === 일) { 제.일 = null; 제.판 = 일.전; 알림띠("못 보냈어요(인터넷) — 다시 눌러 주세요"); 그림(); } });
       그림(); 차례();
     }
-    var 꼴들 = 추천갈래[갈래].꼴들; if (꼴들 && !st.꼴) st.꼴 = 추천갈래[갈래].켠꼴.slice();      // 해외인터뷰 = 켠 꼴이 「이 소재로 만들기」 글 끝에 붙음
     function 켠꼴() { return (꼴들 || []).filter(function (k) { return st.꼴.indexOf(k) >= 0; }); }
     function 꼴카드() {
       var c = el("div", "hp-card"), d = el("div", "hp-chips"); d.style.cssText = "flex-wrap:wrap;overflow:visible"; c.appendChild(el("div", "hp-lbl", "🎨 꼭 쓸 꼴")); c.appendChild(el("div", "hp-s", "켠 것은 「이 소재로 만들기」 글 끝에 같이 들어가요"));
@@ -1265,40 +1311,41 @@
     function 원본줄(곳, 원) { if (!원 || !원.제목) return; var p = el("div", "rc-p"); p.appendChild(el("b", "", "원본 인터뷰 ")); p.appendChild(document.createTextNode([원.채널, 원.제목, 원.올린날].filter(Boolean).join(" · "))); if (/^https:\/\//.test(원.주소 || "")) { var a = el("a", "", " 영상 열기"); a.href = 원.주소; a.target = "_blank"; a.rel = "noreferrer noopener"; p.appendChild(a); } 곳.appendChild(p); }
     function 카드하나(x, i) {
       var c = el("div", "hp-card rc"), 머 = el("div", "rc-h"), 검 = x.검색, 유 = x.유튜브; 머.appendChild(el("b", "", (i + 1) + ". " + x.인물)); if (!i) 머.appendChild(el("i", "", "가장 권함")); c.appendChild(머);
-      var 숫 = [검 && 검.배 && "네이버 검색 평소의 " + 검.배 + "배", 유 && (유.편 ? "유튜브 이레 동안 " + 유.편 + "편 · 최고 " + 수(유.최고) + "회" : "유튜브에 아직 거의 없음")].filter(Boolean).join(" · "); if (숫) c.appendChild(el("div", "hp-s", 숫));
+      var 숫 = [x.신호, 검 && 검.배 && "네이버 검색 평소의 " + 검.배 + "배", 유 && (유.편 ? "유튜브 이레 동안 " + 유.편 + "편 · 최고 " + 수(유.최고) + "회" : "유튜브에 아직 거의 없음")].filter(Boolean).join(" · "); if (숫) c.appendChild(el("div", "hp-s", 숫));
       function 줄글(그, 이름, 글) { if (!글) return; var p = el("div", "rc-p"); if (이름) p.appendChild(el("b", "", 이름 + " ")); p.appendChild(document.createTextNode(글)); 그.appendChild(p); return p; }
-      줄글(c, "", x.한줄); 줄글(c, "왜 지금", x.왜지금); 줄글(c, "제목 ①", (x.제목 || [])[0]); 줄글(c, "제목 ②", (x.제목 || [])[1]); 줄글(c, "썸네일", (x.썸네일 || []).join(" / "));
+      줄글(c, "", x.한줄); 줄글(c, "🤝 인연", x.인연); 줄글(c, "누구", x.누구); 줄글(c, "왜 지금", x.왜지금); 줄글(c, "제목 ①", (x.제목 || [])[0]); 줄글(c, "제목 ②", (x.제목 || [])[1]); 줄글(c, "썸네일", (x.썸네일 || []).join(" / "));
+      if (x.뜻) { var 뜻 = el("div", "vo-n"); 뜻.appendChild(el("b", "", "🇰🇷 한국어 뜻")); String(x.뜻).split(/ \/ (?=제목|썸네일|첫 문장)/).forEach(function (g) { 뜻.appendChild(el("div", "", g)); }); c.appendChild(뜻); }
       var de = el("details"); de.open = !!st.펼[x.번호]; de.ontoggle = function () { st.펼[x.번호] = de.open; }; de.appendChild(el("summary", "", "잡는 법 · 뼈대 · 근거 기사"));
       줄글(de, "우리는 이렇게", x.뒤집힘); 줄글(de, "첫 문장", x.첫문장); 줄글(de, "큰 물음", x.큰물음); 줄글(de, "장", (x.장 || []).join(" → ")); 줄글(de, 추천갈래[갈래].말, x.본인말); 줄글(de, 추천갈래[갈래].답, x.상대답); 원본줄(de, x.원본); 줄글(de, "올릴 날", x.올릴날); 줄글(de, "조심", x.조심);
       (x.근거 || []).forEach(function (g) { var p = 줄글(de, "·", [g.매체, g.날짜, g.내용].filter(Boolean).join(" · ")); if (p && /^https:\/\//.test(g.주소 || "")) { var a = el("a", "", " 기사 열기"); a.href = g.주소; a.target = "_blank"; a.rel = "noreferrer noopener"; p.appendChild(a); } });
       c.appendChild(de);
       var 뺌 = 단추("안 할래", "sm ghost", function () { 두번(뺌, function () { 시키기({ 일: "추천뺌", 번호: x.번호 }, function (p) { p.소재 = p.소재.filter(function (y) { return y.번호 !== x.번호; }); }); }); });
-      var 줄2 = 줄(뺌, 단추("🎬 이 소재로 만들기", "sm go", function () { var 글 = 소재글(x, st.판.올릴날, 갈래, 켠꼴()); 닫기(); 고름(글); })); 줄2.style.marginTop = "12px"; c.appendChild(줄2); return c;
+      var 줄2 = 줄(뺌, 단추("🎬 이 소재로 만들기", "sm go", function () { var 글 = 소재글(x, st.판, 갈래, 켠꼴()), 나말 = 나라 ? 나라말() : ""; 닫기(); 고름(글, 나말); })); 줄2.style.marginTop = "12px"; c.appendChild(줄2); return c;
     }
     function 그림() {
-      if (!곳 || !곳.isConnected) return; var 판 = st.판, 새 = JSON.stringify([판, st.일 && st.일.n, st.못, st.날]); if (새 === 지문) return; 지문 = 새; 곳.innerHTML = "";
+      if (!곳 || !곳.isConnected) return; var 판 = st.판, 말 = 나라말(), 앞 = 말 ? 말 + " " : "", 새 = JSON.stringify([나라, 판, st.일 && st.일.n, st.못, st.날]); if (새 === 지문) return; 지문 = 새; 곳.innerHTML = "";
       var c = el("div", "hp-card"), 도 = (판 && 판.도는중) || (st.일 && st.일.이 === "추천찾기");
-      c.appendChild(el("div", "hp-s", 판 && 판.때 ? 판.때 + " 에 찾음" + (판.올릴날 ? " · 올릴 날 " + 판.올릴날 : "") : "오늘 기사 · 네이버 검색량 · 유튜브 빈자리를 재서 다섯 개를 골라 드려요"));
+      var 나칸 = 나라칸(); if (나칸) c.appendChild(나칸); c.appendChild(el("div", "hp-s", 판 && 판.때 ? 판.때 + " 에 찾음" + (판.올릴날 ? " · 올릴 날 " + 판.올릴날 : "") : "오늘 기사 · 네이버 검색량 · 유튜브 빈자리를 재서 다섯 개를 골라 드려요"));
       c.appendChild(el("div", "hp-lbl", "올릴 날")); var 날 = 입력("", st.날, function (v) { if (v) st.날 = v; }); 날.type = "date"; 날.min = 날글(0); 날.value = st.날; c.appendChild(날);
-      var 찾 = 단추(도 ? "찾는 중이에요…" : 판 && (판.소재 || []).length ? "🔄 새로 추천받기 (5분쯤)" : "🔥 추천받기 (5분쯤)", 판 && (판.소재 || []).length ? "sm" : "go", function () { 두번(찾, function () { 시키기({ 일: "추천찾기", 올릴날: st.날 }); }); }); 찾.disabled = !!도 || !!st.일; 찾.style.marginTop = "10px"; c.appendChild(찾);
+      var 찾 = 단추(도 ? 앞 + "찾는 중이에요…" : 판 && (판.소재 || []).length ? "🔄 " + 앞 + "새로 추천받기 (7분쯤)" : "🔍 " + 앞 + "추천받기 (7분쯤)", 판 && (판.소재 || []).length ? "sm" : "go", function () { 두번(찾, function () { 시키기({ 일: "추천찾기", 올릴날: st.날 }); }); }); 찾.disabled = !!도 || !!st.일; 찾.style.marginTop = "10px"; c.appendChild(찾);
       if (도) c.appendChild(el("div", "hp-s", "⏳ " + ((판 && 판.지금) || "시작하는 중") + " · 화면을 닫아도 컴퓨터가 계속 찾아요")); else if (판 && 판.오류) c.appendChild(el("div", "hp-s", "✗ " + 판.오류));
       if (st.못) c.appendChild(el("div", "hp-s", "✗ " + st.못)); 곳.appendChild(c); if (꼴들) 곳.appendChild(꼴카드());
       if (!판) { if (!st.못) 곳.appendChild(기다림줄("추천을 가져오는 중 (처음엔 30초~1분)", true)); return; }
       (판.소재 || []).forEach(function (x, i) { 곳.appendChild(카드하나(x, i)); });
-      if (!(판.소재 || []).length && !도) 곳.appendChild(el("div", "hp-empty", "아직 추천이 없어요. 위에서 「추천받기」 를 눌러 주세요."));
+      if (!(판.소재 || []).length && !도) 곳.appendChild(el("div", "hp-empty", "아직 추천이 없어요. 위에서 「" + 앞 + "추천받기」 를 눌러야 찾기 시작해요."));
     }
     function 차례() {
-      clearTimeout(돎); var 내 = ++번; if (!곳 || !곳.isConnected) return;
+      clearTimeout(돎); var 내 = ++번, 제 = st, 나0 = 나라, 칸0 = 기억칸(); if (!곳 || !곳.isConnected) return;
       function 다음() { if (내 === 번) 돎 = setTimeout(차례, st.일 || !st.산 ? 3000 : st.판 && st.판.도는중 ? 8000 : 30000); }
       if (st.일 && Date.now() - st.일.때 > 150000) { st.판 = st.일.전; st.일 = null; 알림띠("컴퓨터에서 답이 없어요 — 한판이 꺼져 있을 수 있어요"); }
       if (document.hidden || !S.상태통로 || !S.통로) return 다음();
-      if (!st.일 && Date.now() - st.알린 > (st.판 && st.판.도는중 ? 90000 : st.산 ? 600000 : 60000)) { st.알린 = Date.now(); 채널신호("추천", 갈래, "", 번호열둘()).then(function (됨) { if (!됨) st.알린 = 0; }); }
-      작업칸(갈래, "*추천").then(function (c) { return 제한(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + c, null, 15); }).then(function (r) { return r.json(); }).then(function (j) {
-        var v = j && j.m ? JSON.parse(j.m) : null; if (!v || v.때 <= st.때) return;
-        var 일 = st.일, 답 = 일 && (v.답 || []).filter(function (a) { return a.n === 일.n; })[0]; if (일 && !답) return;      // 보낸 것의 답이 올 때까지 옛 값으로 되돌아가 보이지 않게
-        st.때 = v.때; if (v.때 > 연 - 120000) st.산 = Date.now();
-        if (v.추천) { st.판 = v.추천; st.못 = ""; try { localStorage.setItem(추천갈래[갈래].칸, JSON.stringify({ 판: v.추천, 때: v.때 })); } catch (e) {} } else { st.못 = v.오류 || ""; if (답 && !답.됨) st.판 = 일.전; }
-        if (답) { st.일 = null; 알림띠(답.됨 ? 답.글 || "목록에서 뺐어요" : "✗ " + (답.글 || "안 됐어요")); }
+      if (!st.일 && Date.now() - st.알린 > (st.판 && st.판.도는중 ? 90000 : st.산 ? 600000 : 60000)) { st.알린 = Date.now(); 채널신호("추천", 갈래, 나0, 번호열둘()).then(function (됨) { if (!됨) 제.알린 = 0; }); }
+      작업칸(갈래, "*추천" + (나0 ? "@" + 나0 : "")).then(function (c) { return 제한(H.다리.주소 + "?act=" + encodeURIComponent("읽기") + "&t=" + c, null, 15); }).then(function (r) { return r.json(); }).then(function (j) {
+        var v = j && j.m ? JSON.parse(j.m) : null; if (!v || v.때 <= 제.때) return;
+        var 일 = 제.일, 답 = 일 && (v.답 || []).filter(function (a) { return a.n === 일.n; })[0]; if (일 && !답) return;      // 보낸 것의 답이 올 때까지 옛 값으로 되돌아가 보이지 않게
+        제.때 = v.때; if (v.때 > 연 - 120000) 제.산 = Date.now();
+        if (v.추천) { 제.판 = v.추천; 제.못 = ""; try { localStorage.setItem(칸0, JSON.stringify({ 판: v.추천, 때: v.때 })); } catch (e) {} if ((v.추천.나라들 || []).length) try { localStorage.setItem("hw_hp_rec_nara_" + 갈래, JSON.stringify(v.추천.나라들)); } catch (e) {} } else { 제.못 = v.오류 || ""; if (답 && !답.됨) 제.판 = 일.전; }
+        if (답) { 제.일 = null; 알림띠(답.됨 ? 답.글 || "목록에서 뺐어요" : "✗ " + (답.글 || "안 됐어요")); }
       }).catch(function () {}).then(function () { 그림(); 다음(); });
     }
     시트("🔥 소재 추천", function (sh) { 곳 = el("div"); sh.appendChild(곳); 지문 = ""; setTimeout(그림, 0); }, { 이름: "추천" });
@@ -1407,7 +1454,7 @@
         function 위단(글, 할) { var b = el("button", "", 글); b.type = "button"; b.onclick = 할; 칸.위.appendChild(b); return b; }
         var 만 = 위단("🗂 만든 편", function () { 편목록시트(갈래, function () { 작업실(갈래, 이름, 옵); }); }); if (몇) 만.appendChild(el("i", "", "하는 중 " + 몇));
         var 추 = 새 && !!추천갈래[갈래] && !!롱폼길[문.폰키];
-        if (추) 위단("🔥 소재 추천", function () { 추천시트(갈래, function () { 작업실(갈래, 이름, 옵); }, function (글) { var 쓰던 = st.글.trim(); st.글 = 글 + (쓰던 && 쓰던.indexOf("이 소재로 ") !== 0 ? "\n" + 쓰던 : ""); 작업실(갈래, 이름, 옵); 알림띠("소재를 채워 두었어요. 읽어 보고 「시작」 을 누르세요."); }); });
+        if (추) 위단("🔥 소재 추천", function () { 추천시트(갈래, function () { 작업실(갈래, 이름, 옵); }, function (글, 나말) { var 쓰던 = st.글.trim(); st.글 = 글 + (쓰던 && 쓰던.indexOf("이 소재로 ") !== 0 ? "\n" + 쓰던 : ""); 작업실(갈래, 이름, 옵); 알림띠("소재를 채워 두었어요. " + (나말 ? "아래 채널이 " + 나말.replace(" 한류", "") + " 채널인지도 봐 주세요." : "읽어 보고 「시작」 을 누르세요.")); }); });
         if (새) { if (문.자세히) 위단(추 ? "⚙ 자세히" : "⚙ 자세히 고르기", function () { S.다음돌 = function () { 작업실(갈래, 이름, 옵); }; 문.자세히(); }); }
         else 위단("＋ 새 작업", function () { 문.또(true); });
         if (새 && 종류목록(갈래).length) 위단("🔎 소재부터 추천받기", function () { if (st.글.indexOf(소재먼저) < 0) st.글 = 소재먼저 + (st.글.trim() ? "\n" + st.글.trim() : ""); 칸.글.value = st.글; 칸.글.rows = 3; 잠금(); 알림띠("글 칸에 채워 두었어요. 「시작」 을 누르세요."); });

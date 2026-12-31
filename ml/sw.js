@@ -1,5 +1,5 @@
 // HW 머니랩 앱 저장본 · 껍데기만 담아 둠(자료는 늘 새로 받음)
-var 판 = "ml-v4";
+var 판 = "ml-v5";
 var 껍데기 = ["./", "index.html", "c.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(판).then(function (c) { return c.addAll(껍데기); }).then(function () { return self.skipWaiting(); }));

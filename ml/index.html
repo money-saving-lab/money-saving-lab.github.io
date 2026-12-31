@@ -101,9 +101,10 @@ function 새로(){$("새로").textContent="…";받기(true).catch(function(){�
 // ── 명령 보내기 ──
 function 보내기(명령,인자){
   var id="";crypto.getRandomValues(new Uint8Array(12)).forEach(function(b){id+=("0"+b.toString(16)).slice(-2)});
-  return 잠그기({id:id,명령:명령,인자:인자||"",때:Date.now()/1000}).then(function(글){
-    return fetch("https://ntfy.sh/"+통로,{method:"POST",body:글});
-  }).then(function(r){if(!r.ok)throw 0;
+  return Promise.all([잠그기({id:id,명령:명령,인자:인자||"",때:Date.now()/1000}),crypto.subtle.digest("SHA-256",new TextEncoder().encode(통로))]).then(function(둘){
+    var 줄="hwos"+Array.prototype.map.call(new Uint8Array(둘[1]).slice(0,12),function(b){return("0"+b.toString(16)).slice(-2)}).join("");
+    return fetch(window.ML다리,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({act:"신호",t:줄,m:둘[0]})});
+  }).then(function(r){return r.json()}).then(function(r){if(!r.됨)throw 0;
     var w={};try{w=JSON.parse(localStorage.getItem("ml.w")||"{}")}catch(x){}w[명령+"|"+(인자||"")]=Date.now();localStorage.setItem("ml.w",JSON.stringify(w));
     알("보냈어요 · 컴퓨터가 2~3분 안에 합니다");그리기();setTimeout(새로,150000);setTimeout(새로,270000);return true;
   }).catch(function(){알("못 보냈어요 · 잠시 뒤 다시 눌러 주세요");return false});

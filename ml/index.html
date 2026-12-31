@@ -183,17 +183,25 @@ function 보고판(){
   if(안)h+='<button class="btn 회" id="다읽음" style="width:100%">모두 읽음으로</button>';
   return h;
 }
+var 알림말="";
 function 알림칸(){
-  if(!("Notification" in window)||!("PushManager" in window)||!window.ML푸시)return "";
-  if(Notification.permission==="denied")return '<div class="card"><div class="s" style="margin:0">이 폰에서 알림이 막혀 있어요 · 폰 설정 → 앱 → HW 머니랩 → 알림을 켜 주세요</div></div>';
-  if(Notification.permission==="granted"&&localStorage.getItem("ml.push"))return "";
-  return '<div class="card"><div style="font-weight:800">카톡 대신 앱 알림으로 받기</div><div class="s">급한 일과 총괄 보고만 알려 드려요.</div><div class="btns"><button class="btn 금" id="알림켜기">🔔 알림 켜기</button></div></div>';
+  var 겉=function(글,단){return '<div class="card"><div style="font-weight:800">카톡 대신 앱 알림으로 받기</div><div class="s">'+글+'</div>'+(알림말?'<div class="s" style="color:#ffb14a">'+e(알림말)+'</div>':'')+(단?'<div class="btns"><button class="btn 금" id="알림켜기">'+단+'</button></div>':'')+'</div>'};
+  if(!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator))return 겉("이 창에서는 알림이 안 돼요 · 폰 크롬에서 열어 설치한 앱에서 눌러 주세요","");
+  if(Notification.permission==="denied")return 겉("이 폰에서 알림이 막혀 있어요 · 폰 설정 → 앱 → HW 머니랩(또는 크롬) → 알림을 켜고 다시 열어 주세요","");
+  if(Notification.permission==="granted"&&localStorage.getItem("ml.push"))return 겉("켜져 있어요 · 급한 일과 총괄 보고만 알려 드려요","🔔 시험 알림 받기");
+  return 겉("급한 일과 총괄 보고만 알려 드려요.","🔔 알림 켜기");
 }
-function 알림켜기(){
-  Notification.requestPermission().then(function(p){if(p!=="granted")throw 0;return navigator.serviceWorker.ready})
-  .then(function(r){return r.pushManager.getSubscription().then(function(s){return s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(window.ML푸시)})})})
-  .then(function(s){return 보내기("알림켜기",JSON.stringify(s))}).then(function(됨){if(됨){localStorage.setItem("ml.push","1");그리기()}})
-  .catch(function(){알("알림을 못 켰어요 · 허용을 눌러 주세요");그리기()});
+function 기다려(p,초,말){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no(new Error(말))},초*1000)})])}
+function 알림켜기(조용){
+  var 칸="허용",등;알림말="켜는 중…";if(!조용)그리기();
+  Promise.resolve(Notification.requestPermission()).then(function(p){if(p!=="granted")throw new Error("허용을 안 누름("+p+")");칸="준비";
+    return navigator.serviceWorker.register("sw.js").then(function(){return 기다려(navigator.serviceWorker.ready,15,"앱 준비가 안 끝남")})})
+  .then(function(r){등=r;칸="폰 알림";return r.showNotification("HW 머니랩",{body:"이 폰은 알림이 됩니다 · 컴퓨터와 잇는 중",icon:"icons/icon-192.png"})})
+  .then(function(){칸="등록";return 등.pushManager.getSubscription()})
+  .then(function(s){return s||기다려(등.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(window.ML푸시)}),25,"구글 알림 등록이 늦음")})
+  .then(function(s){칸="보내기";return 보내기("알림켜기",JSON.stringify(s))})
+  .then(function(됨){if(!됨)throw new Error("신호를 못 보냄");localStorage.setItem("ml.push","1");알림말="컴퓨터로 보냈어요 · 2~3분 안에 「알림이 켜졌어요」 가 옵니다";그리기()})
+  .catch(function(x){var 까=칸+" · "+String(x&&(x.name+" "+x.message)||x).slice(0,110);알림말="못 켰어요 ("+까+")";그리기();if(칸!=="보내기")보내기("알림오류",까)});
 }
 function 날글(s){s=String(s||"");var t=new Date(),오=t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2)+"-"+("0"+t.getDate()).slice(-2);return s===오?"오늘":Number(s.slice(5,7))+"/"+Number(s.slice(8,10))}
 function 계정판(){

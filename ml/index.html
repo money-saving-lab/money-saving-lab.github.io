@@ -99,15 +99,16 @@ function 받기(새로){
 function 새로(){$("새로").textContent="…";받기(true).catch(function(){알("자료를 못 받았어요 · 인터넷을 확인해 주세요")}).then(function(){$("새로").textContent="↻"})}
 
 // ── 명령 보내기 ──
+var 앱판="6",보낸탈="";
 function 보내기(명령,인자){
   var id="";crypto.getRandomValues(new Uint8Array(12)).forEach(function(b){id+=("0"+b.toString(16)).slice(-2)});
   return Promise.all([잠그기({id:id,명령:명령,인자:인자||"",때:Date.now()/1000}),crypto.subtle.digest("SHA-256",new TextEncoder().encode(통로))]).then(function(둘){
     var 줄="hwos"+Array.prototype.map.call(new Uint8Array(둘[1]).slice(0,12),function(b){return("0"+b.toString(16)).slice(-2)}).join("");
     return fetch(window.ML다리,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({act:"신호",t:줄,m:둘[0]})});
-  }).then(function(r){return r.json()}).then(function(r){if(!r.됨)throw 0;
+  }).then(function(r){return r.text().then(function(t){try{return JSON.parse(t)}catch(x){throw new Error("다리 답 "+r.status)}})}).then(function(r){if(!r.됨)throw new Error("다리: "+(r.오류||"모름"));
     var w={};try{w=JSON.parse(localStorage.getItem("ml.w")||"{}")}catch(x){}w[명령+"|"+(인자||"")]=Date.now();localStorage.setItem("ml.w",JSON.stringify(w));
     알("보냈어요 · 컴퓨터가 2~3분 안에 합니다");그리기();setTimeout(새로,150000);setTimeout(새로,270000);return true;
-  }).catch(function(){알("못 보냈어요 · 잠시 뒤 다시 눌러 주세요");return false});
+  }).catch(function(x){보낸탈=String(x&&x.message||x).slice(0,80);알("못 보냈어요 ("+보낸탈+")");return false});
 }
 function 보냄(명령,인자){var w={};try{w=JSON.parse(localStorage.getItem("ml.w")||"{}")}catch(x){}var t=w[명령+"|"+(인자||"")];return t&&Date.now()-t<6*60000}
 function 누름(키,명령,인자,한번){
@@ -201,8 +202,8 @@ function 알림켜기(조용){
   .then(function(){칸="등록";return 등.pushManager.getSubscription()})
   .then(function(s){return s||기다려(등.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(window.ML푸시)}),25,"구글 알림 등록이 늦음")})
   .then(function(s){칸="보내기";return 보내기("알림켜기",JSON.stringify(s))})
-  .then(function(됨){if(!됨)throw new Error("신호를 못 보냄");localStorage.setItem("ml.push","1");알림말="컴퓨터로 보냈어요 · 2~3분 안에 「알림이 켜졌어요」 가 옵니다";그리기()})
-  .catch(function(x){var 까=칸+" · "+String(x&&(x.name+" "+x.message)||x).slice(0,110);알림말="못 켰어요 ("+까+")";그리기();if(칸!=="보내기")보내기("알림오류",까)});
+  .then(function(됨){if(!됨)throw new Error("신호를 못 보냄 · "+보낸탈);localStorage.setItem("ml.push","1");알림말="컴퓨터로 보냈어요 · 2~3분 안에 「알림이 켜졌어요」 가 옵니다";그리기()})
+  .catch(function(x){var 까=칸+" · "+String(x&&(x.name+" "+x.message)||x).slice(0,110);알림말="못 켰어요 ("+까+" · "+앱판+"판)";그리기();if(칸!=="보내기")보내기("알림오류",까)});
 }
 function 날글(s){s=String(s||"");var t=new Date(),오=t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2)+"-"+("0"+t.getDate()).slice(-2);return s===오?"오늘":Number(s.slice(5,7))+"/"+Number(s.slice(8,10))}
 function 계정판(){
@@ -253,7 +254,7 @@ function 그리기(){
   if(!열쇠){$("판").innerHTML=열쇠판();return}
   if(!D){$("판").innerHTML='<div class="card"><div class="s" style="margin:0">자료를 받는 중…</div></div>';return}
   var 판={"오늘":오늘판,"보고":보고판,"계정":계정판,"상품":상품판,"돈":돈판}[지금탭]||오늘판;
-  try{$("판").innerHTML=판()+'<div class="s" style="text-align:center;margin-top:14px">자료 만든 때 '+e(D.때||"")+'</div>'}catch(x){$("판").innerHTML='<div class="card 빨"><div class="s" style="margin:0">이 칸을 그리다 걸렸어요 · ↻ 을 눌러 주세요</div></div>'}
+  try{$("판").innerHTML=판()+'<div class="s" style="text-align:center;margin-top:14px">앱 "+앱판+"판 · 자료 만든 때 '+e(D.때||"")+'</div>'}catch(x){$("판").innerHTML='<div class="card 빨"><div class="s" style="margin:0">이 칸을 그리다 걸렸어요 · ↻ 을 눌러 주세요</div></div>'}
 }
 document.addEventListener("click",function(ev){
   var t=ev.target.closest("[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기,#알림켜기");if(!t)return;

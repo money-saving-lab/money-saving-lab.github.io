@@ -105,8 +105,8 @@ function 보내기(명령,인자){
     return fetch("https://ntfy.sh/"+통로,{method:"POST",body:글});
   }).then(function(r){if(!r.ok)throw 0;
     var w={};try{w=JSON.parse(localStorage.getItem("ml.w")||"{}")}catch(x){}w[명령+"|"+(인자||"")]=Date.now();localStorage.setItem("ml.w",JSON.stringify(w));
-    알("보냈어요 · 컴퓨터가 2~3분 안에 합니다");그리기();setTimeout(새로,150000);setTimeout(새로,270000);
-  }).catch(function(){알("못 보냈어요 · 잠시 뒤 다시 눌러 주세요")});
+    알("보냈어요 · 컴퓨터가 2~3분 안에 합니다");그리기();setTimeout(새로,150000);setTimeout(새로,270000);return true;
+  }).catch(function(){알("못 보냈어요 · 잠시 뒤 다시 눌러 주세요");return false});
 }
 function 보냄(명령,인자){var w={};try{w=JSON.parse(localStorage.getItem("ml.w")||"{}")}catch(x){}var t=w[명령+"|"+(인자||"")];return t&&Date.now()-t<6*60000}
 function 누름(키,명령,인자,한번){
@@ -172,8 +172,8 @@ function 단추(명령,글,꼴,한번,인자){var 키=명령+"|"+(인자||"");
 }
 function 보고판(){
   var 줄=D.보고||[],읽=읽은(),안=줄.filter(function(x){return !읽[x.id]}).length;
-  var h='<div class="chips">';[["전체","전체"],["안읽음","안 읽음 "+안],["급함","급한 것"]].forEach(function(c){h+='<button class="chip'+(거름===c[0]?" on":"")+'" data-거="'+c[0]+'">'+c[1]+'</button>'});h+='</div>';
-  var 보일=줄.filter(function(x){return 거름==="전체"||(거름==="안읽음"&&!읽[x.id])||(거름==="급함"&&x.급함)});
+  var h='<div class="chips">';[["전체","전체"],["안읽음","안 읽음 "+안],["급함","급한 것"],["총괄","총괄 보고"],["노트북","노트북"],["알림","프로그램 알림"]].forEach(function(c){h+='<button class="chip'+(거름===c[0]?" on":"")+'" data-거="'+c[0]+'">'+c[1]+'</button>'});h+='</div>'+알림칸();
+  var 보일=줄.filter(function(x){return 거름==="전체"||(거름==="안읽음"&&!읽[x.id])||(거름==="급함"&&x.급함)||(거름==="노트북"&&x.갈래==="노트북")||(거름==="알림"&&x.갈래==="알림")||(거름==="총괄"&&x.갈래!=="노트북"&&x.갈래!=="알림")});
   if(!보일.length)return h+'<div class="card"><div class="s" style="margin:0">'+(줄.length?"여기에는 없어요":"아직 쌓인 보고가 없어요 · 총괄이 보고할 때마다 여기에 쌓입니다")+'</div></div>';
   var 날="";
   보일.forEach(function(x){var d=String(x.때||"").slice(0,10);
@@ -183,23 +183,34 @@ function 보고판(){
   if(안)h+='<button class="btn 회" id="다읽음" style="width:100%">모두 읽음으로</button>';
   return h;
 }
+function 알림칸(){
+  if(!("Notification" in window)||!("PushManager" in window)||!window.ML푸시)return "";
+  if(Notification.permission==="denied")return '<div class="card"><div class="s" style="margin:0">이 폰에서 알림이 막혀 있어요 · 폰 설정 → 앱 → HW 머니랩 → 알림을 켜 주세요</div></div>';
+  if(Notification.permission==="granted"&&localStorage.getItem("ml.push"))return "";
+  return '<div class="card"><div style="font-weight:800">카톡 대신 앱 알림으로 받기</div><div class="s">급한 일과 총괄 보고만 알려 드려요.</div><div class="btns"><button class="btn 금" id="알림켜기">🔔 알림 켜기</button></div></div>';
+}
+function 알림켜기(){
+  Notification.requestPermission().then(function(p){if(p!=="granted")throw 0;return navigator.serviceWorker.ready})
+  .then(function(r){return r.pushManager.getSubscription().then(function(s){return s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(window.ML푸시)})})})
+  .then(function(s){return 보내기("알림켜기",JSON.stringify(s))}).then(function(됨){if(됨){localStorage.setItem("ml.push","1");그리기()}})
+  .catch(function(){알("알림을 못 켰어요 · 허용을 눌러 주세요");그리기()});
+}
 function 날글(s){s=String(s||"");var t=new Date(),오=t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2)+"-"+("0"+t.getDate()).slice(-2);return s===오?"오늘":Number(s.slice(5,7))+"/"+Number(s.slice(8,10))}
 function 계정판(){
   var 차=D.차례||{},키들=Object.keys(차);if(키들.indexOf(계정고름)<0)계정고름=키들[0]||"";
   var h='<div class="chips">';키들.forEach(function(k){h+='<button class="chip'+(k===계정고름?" on":"")+'" data-계="'+e(k)+'">'+e(차[k].이름)+'</button>'});h+='</div>';
   var c=차[계정고름];if(!c)return h+'<div class="card"><div class="s" style="margin:0">자료가 없어요</div></div>';
-  var 인=(D.인스타||[]).filter(function(x){return x.indexOf(계정고름+" ")===0||x===계정고름})[0]||"";
-  var 스=(D.스레드||[]).filter(function(x){return String(x.이름||"").indexOf(계정고름)>=0})[0];
+  var 인=c.인스타줄||(D.인스타||[]).filter(function(x){return x.indexOf(계정고름+" ")===0||x===계정고름})[0]||"";
+  var 스=c.스레드줄?(c.스레드줄.length?{날:c.스레드줄}:null):(D.스레드||[]).filter(function(x){return String(x.이름||"").split(" ").pop()===계정고름})[0]||null;
   h+='<div class="card"><div style="font-weight:800;font-size:17px">'+e(c.이름)+'</div>';
   if(인)h+='<div class="s">인스타 릴스 · '+e(인.replace(/^[^·]*· /,""))+'</div>';
   if(스){h+='<div class="s">스레드 글 · '+(D.날들||[]).map(function(n,i){var x=(스.날||[])[i]||{};return e(n)+" "+(x.수||0)+"편"+(x.걸림?' <span class="bad">걸림 '+x.걸림+'</span>':"")}).join(" · ")+'</div>'}
+  if(c.덧말)h+='<div class="s">'+e(c.덧말)+'</div>';
   if(c.형식)h+='<div class="s">릴스 형식 흐름 · '+e(c.형식)+'</div>';
   h+='</div><div class="lbl">앞으로 나갈 릴스 '+c.줄.length+'</div><div class="card">';
   if(!c.줄.length)h+='<div class="s bad" style="margin:0">차례가 비어 있어요</div>';
   c.줄.forEach(function(x){h+='<div class="row"><span class="딱'+(x.실패?" 빨":"")+'">'+e(날글(x.날))+" "+e(x.자리)+'</span><div class="이">'+e(x.편)+(x.실패?'<div class="s bad">실패로 멈춤</div>':'')+'</div></div>'});
   h+='</div>';
-  var 노=(D.인스타||[]).filter(function(x){return x.indexOf("💻")===0});
-  if(노.length){h+='<div class="lbl">노트북 두 계정</div><div class="card">';노.forEach(function(x){h+='<div class="줄">'+e(x)+'</div>'});h+='</div>'}
   return h;
 }
 function 상품판(){
@@ -236,7 +247,8 @@ function 그리기(){
   try{$("판").innerHTML=판()+'<div class="s" style="text-align:center;margin-top:14px">자료 만든 때 '+e(D.때||"")+'</div>'}catch(x){$("판").innerHTML='<div class="card 빨"><div class="s" style="margin:0">이 칸을 그리다 걸렸어요 · ↻ 을 눌러 주세요</div></div>'}
 }
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest("[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기");if(!t)return;
+  var t=ev.target.closest("[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기,#알림켜기");if(!t)return;
+  if(t.id==="알림켜기"){알림켜기();return}
   if(t.id==="설치하기"){if(설치){var 물=설치;설치=null;물.prompt();물.userChoice.then(function(){설치그리기()})}return}
   if(t.id==="새로"){if(열쇠)새로();return}
   if(t.id==="열쇠넣기"){if(열쇠받기($("열쇠칸").value)){시작()}else 알("주소가 맞지 않아요 · 통째로 붙여 넣어 주세요");return}
@@ -258,7 +270,8 @@ function 시작(){
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&열쇠)받기(false).catch(function(){})});
 setInterval(function(){if(!document.hidden&&열쇠)받기(false).catch(function(){});숨그리기()},120000);
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});navigator.serviceWorker.addEventListener("message",function(m){if(m.data==="보고"){지금탭="보고";받기(true).catch(function(){});그리기()}})}
+if(/[?&]t=bogo/.test(location.search))지금탭="보고";
 시작();setTimeout(설치그리기,1500);
 })();
 </script>

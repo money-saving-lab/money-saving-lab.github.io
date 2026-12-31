@@ -1,5 +1,5 @@
 // HW 머니랩 앱 저장본 · 껍데기만 담아 둠(자료는 늘 새로 받음)
-var 판 = "ml-v2";
+var 판 = "ml-v3";
 var 껍데기 = ["./", "index.html", "c.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(판).then(function (c) { return c.addAll(껍데기); }).then(function () { return self.skipWaiting(); }));
@@ -16,4 +16,15 @@ self.addEventListener("fetch", function (e) {
     if (r.ok) { var c = r.clone(); caches.open(판).then(function (x) { x.put(e.request, c); }); }
     return r;
   }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
+});
+self.addEventListener("push", function (e) {
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.제목 || "HW 머니랩", { body: d.글 || "새 보고가 있어요", icon: "icons/icon-192.png", badge: "icons/icon-192.png" }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) if (cs[i].url.indexOf("/ml/") >= 0 && "focus" in cs[i]) { cs[i].postMessage("보고"); return cs[i].focus(); }
+    return self.clients.openWindow("./?app=hwml&t=bogo");
+  }));
 });

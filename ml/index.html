@@ -254,7 +254,7 @@ function 그리기(){
   if(!열쇠){$("판").innerHTML=열쇠판();return}
   if(!D){$("판").innerHTML='<div class="card"><div class="s" style="margin:0">자료를 받는 중…</div></div>';return}
   var 판={"오늘":오늘판,"보고":보고판,"계정":계정판,"상품":상품판,"돈":돈판}[지금탭]||오늘판;
-  try{$("판").innerHTML=판()+'<div class="s" style="text-align:center;margin-top:14px">앱 "+앱판+"판 · 자료 만든 때 '+e(D.때||"")+'</div>'}catch(x){$("판").innerHTML='<div class="card 빨"><div class="s" style="margin:0">이 칸을 그리다 걸렸어요 · ↻ 을 눌러 주세요</div></div>'}
+  try{$("판").innerHTML=판()+'<div class="s" style="text-align:center;margin-top:14px">앱 '+앱판+'판 · 자료 만든 때 '+e(D.때||"")+'</div>'}catch(x){$("판").innerHTML='<div class="card 빨"><div class="s" style="margin:0">이 칸을 그리다 걸렸어요 · ↻ 을 눌러 주세요</div></div>'}
 }
 document.addEventListener("click",function(ev){
   var t=ev.target.closest("[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기,#알림켜기");if(!t)return;

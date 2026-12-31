@@ -2,14 +2,14 @@
 var 판 = "ml-v6";
 var 껍데기 = ["./", "index.html", "c.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(판).then(function (c) { return c.addAll(껍데기.map(function (u) { return new Request(u, { cache: "reload" }); }));   // 폰에 10분 남는 옛 파일 말고 늘 새것 }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(판).then(function (c) { return c.addAll(껍데기.map(function (u) { return new Request(u, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
     return Promise.all(ks.filter(function (k) { return k.indexOf("ml-") === 0 && k !== 판; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); })
     .then(function () { return self.clients.matchAll({ type: "window" }); })
-    .then(function (cs) { cs.forEach(function (c) { if (c.navigate) c.navigate(c.url).catch(function () {}); }); }));   // 열려 있던 옛 화면도 새 판으로
+    .then(function (cs) { cs.forEach(function (c) { if (c.navigate) c.navigate(c.url).catch(function () {}); }); }));
 });
 self.addEventListener("fetch", function (e) {
   var u = new URL(e.request.url);

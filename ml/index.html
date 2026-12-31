@@ -43,10 +43,10 @@ main{flex:1;padding:14px 14px 24px;overflow-y:auto}
 .줄{padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13.5px;word-break:keep-all;overflow-wrap:anywhere}.줄:first-child{border-top:0;padding-top:0}.줄:last-child{padding-bottom:0}
 .더{display:block;width:100%;background:none;border:0;color:#F2BE48;font:inherit;font-size:13px;font-weight:700;padding:10px 0 0;text-align:left}
 .tabs{display:flex;background:rgba(9,9,12,.96);border-top:1px solid rgba(233,206,143,.25);padding-bottom:env(safe-area-inset-bottom);position:sticky;bottom:0}
-.tab{flex:1;text-align:center;padding:9px 0 10px;font:inherit;font-size:11.5px;font-weight:800;color:#8f93a0;background:none;border:0}.tab i{display:block;font-style:normal;font-size:19px;margin-bottom:1px}.tab.on{color:#F2BE48}
-.새{display:inline-block;min-width:17px;padding:0 5px;border-radius:9px;background:#ff8a7a;color:#17130a;font-size:10.5px;font-weight:800;margin-left:3px}
+.tab{flex:1;min-width:0;position:relative;text-align:center;padding:9px 0 10px;font:inherit;font-size:11px;font-weight:800;color:#8f93a0;background:none;border:0}.tab i{display:block;font-style:normal;font-size:19px;margin-bottom:1px}.tab.on{color:#F2BE48}
+.tab .새{position:absolute;top:5px;left:calc(50% + 5px);margin:0}.새{display:inline-block;min-width:17px;padding:0 5px;border-radius:9px;background:#ff8a7a;color:#17130a;font-size:10.5px;font-weight:800;margin-left:3px}
 .알{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b1c24;border:1px solid rgba(233,206,143,.4);color:#f3efe6;border-radius:14px;padding:11px 16px;font-size:13.5px;font-weight:700;max-width:88%;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-input.칸{width:100%;min-height:46px;border-radius:14px;border:1px solid #33343c;background:#12131a;color:#f3efe6;font:inherit;padding:0 12px;margin-top:10px}
+input.칸,select.칸,textarea.칸{width:100%;min-height:46px;border-radius:14px;border:1px solid #33343c;background:#12131a;color:#f3efe6;font:inherit;padding:0 12px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -55,13 +55,14 @@ input.칸{width:100%;min-height:46px;border-radius:14px;border:1px solid #33343c
 <main id="판"></main>
 <nav class="tabs" id="탭"></nav>
 <script src="c.js"></script>
+<script src="t.js"></script>
 <script>
 (function(){
 "use strict";
 var 설치=null,깔림=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
 window.addEventListener("beforeinstallprompt",function(ev){ev.preventDefault();설치=ev;설치그리기()});
 window.addEventListener("appinstalled",function(){깔림=true;설치=null;설치그리기();알("설치됐어요 · 홈 화면의 「HW 머니랩」 으로 여세요")});
-var 탭들=[["오늘","☀"],["보고","📋"],["계정","👤"],["상품","🛒"],["돈","💰"]],탭이름={"상품":"상품·링크"};
+var 탭들=[["오늘","☀"],["보고","📋"],["계정","👤"],["상품","🛒"],["돈","💰"],["도구","🧰"]],탭이름={"상품":"상품"};
 var D=null,지금탭=localStorage.getItem("ml.tab")||"오늘",거름="전체",계정고름="여행",펼침={},두번={},열쇠=null,통로="";
 var $=function(i){return document.getElementById(i)};
 function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -99,7 +100,7 @@ function 받기(새로){
 function 새로(){$("새로").textContent="…";받기(true).catch(function(){알("자료를 못 받았어요 · 인터넷을 확인해 주세요")}).then(function(){$("새로").textContent="↻"})}
 
 // ── 명령 보내기 ──
-var 앱판="6",보낸탈="";
+var 앱판="7",보낸탈="";
 function 보내기(명령,인자){
   var id="";crypto.getRandomValues(new Uint8Array(12)).forEach(function(b){id+=("0"+b.toString(16)).slice(-2)});
   return Promise.all([잠그기({id:id,명령:명령,인자:인자||"",때:Date.now()/1000}),crypto.subtle.digest("SHA-256",new TextEncoder().encode(통로))]).then(function(둘){
@@ -151,6 +152,8 @@ function 오늘판(){
   o.계정.forEach(function(a){var 끝=(!a.릴스||a.릴스[0]>=a.릴스[1])&&(!a.글||a.글[0]>=a.글[1]),없=(a.릴스&&!a.릴스[1])&&(!a.글||!a.글[1]);
     h+='<div class="row"><span class="점'+(없?" 빨":끝?"":" 회")+'"></span><div class="이">'+e(a.이름)+'</div><span class="s" style="margin:0">릴스</span><span class="수">'+수(a.릴스)+'</span><span class="s" style="margin:0">글</span><span class="수">'+수(a.글)+'</span></div>'});
   h+='</div>';
+  var 재=D.재고||[];if(재.length){h+='<div class="lbl">앞으로 사흘 치 재고 · 릴스 / 글</div><div class="card"><div class="row"><div class="이"></div>'+(D.날들||[]).map(function(n){return '<span class="s" style="margin:0;width:62px;text-align:center">'+e(n)+'</span>'}).join('')+'</div>';
+    재.forEach(function(a){h+='<div class="row"><div class="이">'+e(a.이름)+'<div class="s">마지막 릴스 '+e(a.마지막||"없음")+'</div></div>'+[0,1,2].map(function(i){var 릴=a.릴스[i],글=a.글[i]||{수:0},모=릴<a.몫,글모=!a.글없음&&!글.수;return '<span style="width:62px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums"><span class="'+(모?"bad":"ok")+'">'+릴+'</span> / '+(a.글없음?'<span class="s">–</span>':'<span class="'+(글모?"bad":글.걸림?"g":"ok")+'">'+글.수+'</span>')+'</span>'}).join('')+'</div>'});h+='<div class="s">빨강 = 모자람 · 노랑 = 고칠 글이 있음</div></div>'}
   var 빠=D.빠짐||{},줄=(빠.줄||[]),빨=줄.filter(function(x){return /^❌/.test(x)}),남=줄.filter(function(x){return !/^❌/.test(x)});
   h+='<div class="lbl">빠졌거나 막힌 것 '+빨.length+(남.length?' · 볼 것 '+남.length:'')+'</div><div class="card'+(빨.length?" 빨":"")+'">';
   if(!줄.length)h+='<div class="s" style="margin:0">없어요</div>';
@@ -249,33 +252,39 @@ function 열쇠판(){
 function 그리기(){
   var h='';탭들.forEach(function(t){var 새="";if(t[0]==="보고"&&D){var 읽=읽은(),n=(D.보고||[]).filter(function(x){return !읽[x.id]}).length;if(n)새='<span class="새">'+n+'</span>'}
     if(t[0]==="상품"&&D){var n2=(D.아마존||[]).filter(function(x){return x.번호&&x.상태.indexOf("✅")<0}).length;if(n2)새='<span class="새">'+n2+'</span>'}
+    if(t[0]==="도구"&&D){var n3=도.배지();if(n3)새='<span class="새">'+n3+'</span>'}
     h+='<button class="tab'+(t[0]===지금탭?" on":"")+'" data-탭="'+t[0]+'"><i>'+t[1]+'</i>'+(탭이름[t[0]]||t[0])+새+'</button>'});
   $("탭").innerHTML=h;숨그리기();
   if(!열쇠){$("판").innerHTML=열쇠판();return}
   if(!D){$("판").innerHTML='<div class="card"><div class="s" style="margin:0">자료를 받는 중…</div></div>';return}
-  var 판={"오늘":오늘판,"보고":보고판,"계정":계정판,"상품":상품판,"돈":돈판}[지금탭]||오늘판;
+  var 판={"오늘":오늘판,"보고":보고판,"계정":계정판,"상품":상품판,"돈":돈판,"도구":도.판}[지금탭]||오늘판;
+  var 적={},눌=document.activeElement&&document.activeElement.id;Array.prototype.forEach.call(document.querySelectorAll("#판 .칸[id]"),function(o){적[o.id]=o.value});
   try{$("판").innerHTML=판()+'<div class="s" style="text-align:center;margin-top:14px">앱 '+앱판+'판 · 자료 만든 때 '+e(D.때||"")+'</div>'}catch(x){$("판").innerHTML='<div class="card 빨"><div class="s" style="margin:0">이 칸을 그리다 걸렸어요 · ↻ 을 눌러 주세요</div></div>'}
+  Object.keys(적).forEach(function(i){var o=$(i);if(o){o.value=적[i];if(i===눌)o.focus({preventScroll:true})}});
 }
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest("[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기,#알림켜기");if(!t)return;
+  var t=ev.target.closest("[data-도],[data-복],[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기,#알림켜기");if(!t)return;
   if(t.id==="알림켜기"){알림켜기();return}
   if(t.id==="설치하기"){if(설치){var 물=설치;설치=null;물.prompt();물.userChoice.then(function(){설치그리기()})}return}
   if(t.id==="새로"){if(열쇠)새로();return}
   if(t.id==="열쇠넣기"){if(열쇠받기($("열쇠칸").value)){시작()}else 알("주소가 맞지 않아요 · 통째로 붙여 넣어 주세요");return}
   if(t.id==="다읽음"){var r=읽은();(D.보고||[]).forEach(function(x){r[x.id]=1});localStorage.setItem("ml.read",JSON.stringify(r));그리기();return}
   var d=t.dataset;
-  if(d.탭){지금탭=d.탭;localStorage.setItem("ml.tab",지금탭);두번={};그리기();$("판").scrollTop=0;window.scrollTo(0,0);return}
+  if(d.도||d.복){도.클릭(t);return}
+  if(d.탭){if(d.탭===지금탭&&d.탭==="도구")도.처음();지금탭=d.탭;localStorage.setItem("ml.tab",지금탭);두번={};그리기();$("판").scrollTop=0;window.scrollTo(0,0);return}
   if(d.거){거름=d.거;그리기();return}
   if(d.계){계정고름=d.계;그리기();return}
   if(d.펼){펼침[d.펼]=1;그리기();return}
   if(d.명){누름(d.명+"|"+d.인,d.명,d.인,d.한==="1");return}
   if(d.보){var k="보"+d.보;펼침[k]=!펼침[k];var r2=읽은();r2[d.보]=1;localStorage.setItem("ml.read",JSON.stringify(r2));그리기();return}
 });
+var 도=window.ML도구({e:e,D:function(){return D},알:알,그리기:그리기,보내기:보내기,단추:단추,위로:function(){$("판").scrollTop=0;window.scrollTo(0,0)}});
+var 받은공=(function(){var q=new URLSearchParams(location.search);if(!q.has("su")&&!q.has("sx"))return null;history.replaceState(null,"",location.pathname);지금탭="도구";return[(q.get("su")||"")+" "+(q.get("sx")||""),q.get("st")||""]})();
 function 시작(){
   열쇠준비().then(function(됨){
     if(!됨){그리기();return}
     try{D=JSON.parse(localStorage.getItem("ml.d")||"null")}catch(x){D=null}
-    그리기();받기(false).catch(function(){return 받기(true)}).catch(function(){if(!D)알("자료를 못 받았어요 · 인터넷을 확인해 주세요")});
+    그리기();if(받은공){도.공유받기(받은공[0],받은공[1]);받은공=null}받기(false).catch(function(){return 받기(true)}).catch(function(){if(!D)알("자료를 못 받았어요 · 인터넷을 확인해 주세요")});
   });
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&열쇠)받기(false).catch(function(){})});

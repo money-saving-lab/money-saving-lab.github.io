@@ -1,7 +1,9 @@
 {
  "name": "HW 머니랩",
  "short_name": "HW 머니랩",
- "start_url": "./",
+ "description": "HW 머니랩 폰 앱",
+ "id": "./?app=hwml",
+ "start_url": "./?app=hwml",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",

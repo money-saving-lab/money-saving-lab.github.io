@@ -51,12 +51,16 @@ input.칸{width:100%;min-height:46px;border-radius:14px;border:1px solid #33343c
 </head>
 <body>
 <div class="top"><b>HW <em>머니랩</em></b><span class="숨" id="숨"></span><button class="새로" id="새로">↻</button></div>
+<div id="설치칸"></div>
 <main id="판"></main>
 <nav class="tabs" id="탭"></nav>
 <script src="c.js"></script>
 <script>
 (function(){
 "use strict";
+var 설치=null,깔림=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+window.addEventListener("beforeinstallprompt",function(ev){ev.preventDefault();설치=ev;설치그리기()});
+window.addEventListener("appinstalled",function(){깔림=true;설치=null;설치그리기();알("설치됐어요 · 홈 화면의 「HW 머니랩」 으로 여세요")});
 var 탭들=[["오늘","☀"],["보고","📋"],["계정","👤"],["상품","🛒"],["돈","💰"]],탭이름={"상품":"상품·링크"};
 var D=null,지금탭=localStorage.getItem("ml.tab")||"오늘",거름="전체",계정고름="여행",펼침={},두번={},열쇠=null,통로="";
 var $=function(i){return document.getElementById(i)};
@@ -108,6 +112,19 @@ function 보냄(명령,인자){var w={};try{w=JSON.parse(localStorage.getItem("m
 function 누름(키,명령,인자,한번){
   if(!한번&&!두번[키]){두번={};두번[키]=1;그리기();setTimeout(function(){if(두번[키]){delete 두번[키];그리기()}},5000);return}
   두번={};보내기(명령,인자);
+}
+
+// ── 앱으로 설치(홈 화면) · 앱 속 창에서 열렸으면 크롬으로 넘김 ──
+function 크롬주소(){var k=localStorage.getItem("ml.k"),t=localStorage.getItem("ml.t");
+  return "intent://"+location.host+location.pathname+(k&&t?"#r="+k+"."+t:"")+"#Intent;scheme=https;package=com.android.chrome;end"}
+function 설치그리기(){
+  var o=document.getElementById("설치칸");if(!o)return;
+  if(깔림){o.innerHTML="";return}
+  var 안드=/Android/i.test(navigator.userAgent);
+  o.innerHTML='<div class="card" style="margin:14px 14px 0;border-color:rgba(242,190,72,.45)"><div style="font-weight:800">폰에 앱으로 설치하기</div>'+
+    (설치?'<div class="s">한 번 누르면 홈 화면에 생기고, 주소 줄 없이 열려요.</div><div class="btns"><button class="btn 금" id="설치하기">앱으로 설치</button></div>'
+    :안드?'<div class="s">설치 단추가 안 뜨는 창이에요. 아래를 눌러 크롬으로 열면 「앱으로 설치」 가 나와요. 크롬에서도 안 나오면 오른쪽 위 ⋮ → 「홈 화면에 추가」 를 누르세요.</div><div class="btns"><a class="btn 금" href="'+e(크롬주소())+'">크롬으로 열기</a></div>'
+    :'<div class="s">폰 크롬에서 열면 설치 단추가 나와요.</div>')+'</div>';
 }
 
 // ── 그리기 ──
@@ -219,7 +236,8 @@ function 그리기(){
   try{$("판").innerHTML=판()+'<div class="s" style="text-align:center;margin-top:14px">자료 만든 때 '+e(D.때||"")+'</div>'}catch(x){$("판").innerHTML='<div class="card 빨"><div class="s" style="margin:0">이 칸을 그리다 걸렸어요 · ↻ 을 눌러 주세요</div></div>'}
 }
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest("[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로");if(!t)return;
+  var t=ev.target.closest("[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기");if(!t)return;
+  if(t.id==="설치하기"){if(설치){var 물=설치;설치=null;물.prompt();물.userChoice.then(function(){설치그리기()})}return}
   if(t.id==="새로"){if(열쇠)새로();return}
   if(t.id==="열쇠넣기"){if(열쇠받기($("열쇠칸").value)){시작()}else 알("주소가 맞지 않아요 · 통째로 붙여 넣어 주세요");return}
   if(t.id==="다읽음"){var r=읽은();(D.보고||[]).forEach(function(x){r[x.id]=1});localStorage.setItem("ml.read",JSON.stringify(r));그리기();return}
@@ -241,7 +259,7 @@ function 시작(){
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&열쇠)받기(false).catch(function(){})});
 setInterval(function(){if(!document.hidden&&열쇠)받기(false).catch(function(){});숨그리기()},120000);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
-시작();
+시작();setTimeout(설치그리기,1500);
 })();
 </script>
 </body>

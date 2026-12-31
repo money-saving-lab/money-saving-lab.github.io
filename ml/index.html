@@ -100,7 +100,7 @@ function 받기(새로){
 function 새로(){$("새로").textContent="…";받기(true).catch(function(){알("자료를 못 받았어요 · 인터넷을 확인해 주세요")}).then(function(){$("새로").textContent="↻"})}
 
 // ── 명령 보내기 ──
-var 앱판="7",보낸탈="";
+var 앱판="8",보낸탈="";
 function 보내기(명령,인자){
   var id="";crypto.getRandomValues(new Uint8Array(12)).forEach(function(b){id+=("0"+b.toString(16)).slice(-2)});
   return Promise.all([잠그기({id:id,명령:명령,인자:인자||"",때:Date.now()/1000}),crypto.subtle.digest("SHA-256",new TextEncoder().encode(통로))]).then(function(둘){
@@ -220,7 +220,8 @@ function 계정판(){
   if(스){h+='<div class="s">스레드 글 · '+(D.날들||[]).map(function(n,i){var x=(스.날||[])[i]||{};return e(n)+" "+(x.수||0)+"편"+(x.걸림?' <span class="bad">걸림 '+x.걸림+'</span>':"")}).join(" · ")+'</div>'}
   if(c.덧말)h+='<div class="s">'+e(c.덧말)+'</div>';
   if(c.형식)h+='<div class="s">릴스 형식 흐름 · '+e(c.형식)+'</div>';
-  h+='</div><div class="lbl">앞으로 나갈 릴스 '+c.줄.length+'</div><div class="card">';
+  h+='</div>'+흐름판(계정고름);
+  h+='<div class="lbl">앞으로 나갈 릴스 '+c.줄.length+'</div><div class="card">';
   if(!c.줄.length)h+='<div class="s bad" style="margin:0">차례가 비어 있어요</div>';
   c.줄.forEach(function(x){h+='<div class="row"><span class="딱'+(x.실패?" 빨":"")+'">'+e(날글(x.날))+" "+e(x.자리)+'</span><div class="이">'+e(x.편)+(x.실패?'<div class="s bad">실패로 멈춤</div>':'')+'</div></div>'});
   h+='</div>';
@@ -239,8 +240,46 @@ function 상품판(){
     h+='</div>'});
   return h;
 }
+function 막대(줄,색){       // [[날, 값]…] 막대 그림 · 값 없는 날은 빈칸
+  var 큰=Math.max.apply(null,줄.map(function(x){return x[1]||0}).concat([1])),짧=function(n){return n>=10000?(n/10000).toFixed(1)+"만":n>=1000?(n/1000).toFixed(1)+"천":String(n)};
+  return '<div style="display:flex;align-items:flex-end;gap:5px;height:104px;margin-top:10px">'+줄.map(function(x){var v=x[1];
+    return '<div style="flex:1;min-width:0;text-align:center"><div class="s" style="margin:0 0 3px;font-size:10.5px;white-space:nowrap">'+(v==null?"–":짧(v))+'</div><div style="height:'+(v==null?0:Math.max(2,Math.round(v*62/큰)))+'px;border-radius:5px 5px 0 0;background:'+색+'"></div><div class="s" style="margin:4px 0 0;font-size:10.5px;white-space:nowrap">'+e(x[0])+'</div></div>'}).join("")+'</div>';
+}
+function 월일(s){return Number(s.slice(5,7))+"/"+Number(s.slice(8,10))}
+function 흐름판(k){
+  var F=D.흐름||{},f=(F.계정||{})[k];if(!f)return "";
+  var 팔=f.팔||[],끝=팔[팔.length-1]||["",null,null],h='<div class="lbl">팔로워'+(F.때?' · '+e(F.때.slice(5))+' 잼':'')+'</div><div class="card"><div style="display:flex;gap:12px">';
+  [["인스타",1],["스레드",2]].forEach(function(c){var 지=끝[c[1]],앞=null;팔.slice(-8,-1).forEach(function(x){if(앞==null&&x[c[1]]!=null)앞=x});
+    h+='<div style="flex:1"><div class="s" style="margin:0">'+c[0]+'</div><div class="big" style="font-size:28px">'+(지==null?"–":지.toLocaleString())+'</div><div class="s" style="margin:2px 0 0">';
+    if(지!=null&&앞){var 차=지-앞[c[1]];h+='<span class="'+(차>0?"ok":차<0?"bad":"")+'">'+(차>0?"▲ "+차:차<0?"▼ "+(-차):"그대로")+'</span> · '+월일(앞[0])+'부터'}else h+=지==null?(k==="kurashi_otoku_jp"?"닫힘":"못 읽음"):"오늘부터 쌓여요";
+    h+='</div></div>'});
+  h+='</div></div>';
+  if((f.조회||[]).length){
+    h+='<div class="lbl">하루 조회</div><div class="card"><div class="s" style="margin:0">인스타 릴스</div>'+막대(f.조회.map(function(x){return[월일(x[0]),x[1]]}),"#F2BE48")+'<div class="s" style="margin:14px 0 0">스레드 글</div>'+막대(f.조회.map(function(x){return[월일(x[0]),x[2]]}),"#7fd39a")+'<div class="s">매일 밤 11시 10분에 재서 앞날과 뺀 수예요</div></div>'}
+  else h+='<div class="card"><div class="s" style="margin:0">조회 수는 이 계정에 권한이 없어 못 읽어요</div></div>';
+  if((f.잘된||[]).length){h+='<div class="lbl">지난 7일 많이 본 글</div><div class="card">';f.잘된.forEach(function(x){var u=/^https:\/\/www\.(instagram|threads)\.com\//.test(x[3])?x[3]:"";h+='<div class="row"><span class="딱">'+e(x[0])+'</span><div class="이">'+(u?'<a style="color:inherit;text-decoration:none" target="_blank" rel="noopener noreferrer" href="'+e(u)+'">'+e(x[1])+' ↗</a>':e(x[1]))+'</div><span class="수">'+x[2].toLocaleString()+'</span></div>'});h+='</div>'}
+  return h;
+}
+var 적는곳="";
 function 돈판(){
-  var 실=D.실적||{},X=(D.돈||{}).X,h='<div class="card"><div class="s" style="margin:0">확정 수익과 제휴마다 클릭·주문은 아침 보고에 실립니다 · 「보고」 칸에서 보세요</div></div>';
+  var J=D.제휴||{},줄=J.줄||[],방=J.방문||{},X=(D.돈||{}).X,실=D.실적||{},수글=function(v){return v==null?"–":Number(v).toLocaleString()};
+  var 새=줄.filter(function(r){return r.값&&!r.옛}),합=function(k){return 새.reduce(function(a,r){return a+(Number(r.값[k])||0)},0)};
+  var h='<div class="card"><div class="s" style="margin:0">지난 30일 안팎 · 잡힌 수수료</div><div class="big">'+합("수익").toLocaleString()+' <small>원</small></div><div class="s">클릭 '+합("클릭").toLocaleString()+' · 주문 '+합("주문").toLocaleString()+' · 취소되거나 확정 전인 것이 있어 달라질 수 있어요</div></div>';
+  var 쿠=(J.쿠팡날||[]);if(쿠.length)h+='<div class="lbl">쿠팡 · 수수료가 잡힌 날</div><div class="card">'+막대(쿠.map(function(x){return[Number(x[0].slice(4,6))+"/"+Number(x[0].slice(6,8)),x[3]]}),"#F2BE48")+'</div>';
+  var 갈="";
+  줄.forEach(function(r){
+    if(r.갈!==갈){if(갈)h+='</div>';갈=r.갈;h+='<div class="lbl">'+e(갈)+' · 클릭 / 주문 / 수수료</div><div class="card">'}
+    var 켬=r.표==="✅",흐=r.표==="✗"||r.표==="⏸";
+    h+='<div class="row" style="flex-wrap:wrap'+(흐?";opacity:.5":"")+'"><span class="s" style="margin:0;width:18px">'+e(r.번)+'</span><div class="이">'+e(r.이름)+'<div class="s">'+(켬?"":e(({"⏳":"승인 기다림","⏸":"멈춤","✗":"안 함","🟡":"링크 아직"})[r.표]||r.표)+" · ")+(r.값?(r.옛?'<span class="bad">옛 숫자</span> · ':"")+e([r.기간,r.때.slice(5,16)+" 잼"].filter(Boolean).join(" · ")):켬?"아직 안 잼":e(r.상태))+'</div>'+(r.돈?'<div class="s g">'+e(r.돈)+'</div>':"")+'</div>'+
+      (r.값?'<span style="font-weight:800;font-variant-numeric:tabular-nums;text-align:right'+(r.옛?";opacity:.5":"")+'">'+수글(r.값.클릭)+' / '+수글(r.값.주문)+'<div class="'+(Number(r.값.수익)?"g":"s")+'" style="margin:0;font-size:13px">'+수글(r.값.수익)+'원</div></span>':"")+
+      (r.손&&켬?'<button class="chip" data-적="'+e(r.곳)+'">적기</button>':"");
+    if(r.손&&적는곳===r.곳)h+='<div style="flex-basis:100%"><div class="s">폰 화면에 보이는 숫자를 적어 주세요</div><input class="칸" id="적클" inputmode="numeric" placeholder="클릭"><input class="칸" id="적주" inputmode="numeric" placeholder="주문"><input class="칸" id="적수" inputmode="numeric" placeholder="수수료(원)"><div class="btns"><button class="btn 금" data-적저="'+e(r.곳)+'">저장</button></div></div>';
+    h+='</div>'});
+  if(갈)h+='</div>';
+  h+='<div class="lbl">우리 링크 페이지 · 지난 30일</div><div class="card"><div class="s" style="margin:0">들어온 수 '+수글(방.열림)+' · 단추 누른 수 '+수글(방.클릭)+'</div>';
+  (방.단추||[]).forEach(function(x){h+='<div class="row"><div class="이">'+e(x[0])+' 단추</div><span class="수">'+x[1]+'</span></div>'});
+  if((방.온곳||[]).length){var 온={yt:"유튜브",insta:"여행 인스타",kkul_insta:"꿀템 인스타",threads:"여행 스레드",insta_jp:"일본 인스타",blog:"블로그",threads_beauty:"뷰티 스레드",insta_beauty:"뷰티 인스타",threads_jp:"일본 스레드",x_jp:"일본 X"};h+='<div class="s">온 곳 · '+방.온곳.map(function(x){return e(온[x[0]]||x[0])+" "+x[1]}).join(" · ")+'</div>'}
+  h+='</div>';
   if((실.줄||[]).length){h+='<div class="lbl">조회 · '+e(실.때||"")+'</div><div class="card">';실.줄.forEach(function(x){h+='<div class="줄"'+(/^■|^합계/.test(x)?' style="font-weight:800"':'')+'>'+e(x)+'</div>'});h+='</div>'}
   h+='<div class="lbl">나가는 돈</div><div class="card"><div class="row"><div class="이">AI 비용<div class="s">구독으로만 · 유료 호출 없음</div></div><span class="수">0원</span></div>';
   if(X)h+='<div class="row"><div class="이">일본 X 이번 달<div class="s">월 한도 '+Number(X.상한).toLocaleString()+'원</div></div><span class="수">'+Number(X.쓴).toLocaleString()+'원</span></div>';
@@ -260,16 +299,20 @@ function 그리기(){
   var 판={"오늘":오늘판,"보고":보고판,"계정":계정판,"상품":상품판,"돈":돈판,"도구":도.판}[지금탭]||오늘판;
   var 적={},눌=document.activeElement&&document.activeElement.id;Array.prototype.forEach.call(document.querySelectorAll("#판 .칸[id]"),function(o){적[o.id]=o.value});
   try{$("판").innerHTML=판()+'<div class="s" style="text-align:center;margin-top:14px">앱 '+앱판+'판 · 자료 만든 때 '+e(D.때||"")+'</div>'}catch(x){$("판").innerHTML='<div class="card 빨"><div class="s" style="margin:0">이 칸을 그리다 걸렸어요 · ↻ 을 눌러 주세요</div></div>'}
+  var 칩=document.querySelector("#판 .chips .chip.on");if(칩&&칩.parentNode.scrollWidth>칩.parentNode.clientWidth)칩.parentNode.scrollLeft=칩.offsetLeft-칩.parentNode.offsetLeft-60;
   Object.keys(적).forEach(function(i){var o=$(i);if(o){o.value=적[i];if(i===눌)o.focus({preventScroll:true})}});
 }
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest("[data-도],[data-복],[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기,#알림켜기");if(!t)return;
+  var t=ev.target.closest("[data-적],[data-적저],[data-도],[data-복],[data-탭],[data-거],[data-계],[data-펼],[data-명],[data-보],#다읽음,#열쇠넣기,#새로,#설치하기,#알림켜기");if(!t)return;
   if(t.id==="알림켜기"){알림켜기();return}
   if(t.id==="설치하기"){if(설치){var 물=설치;설치=null;물.prompt();물.userChoice.then(function(){설치그리기()})}return}
   if(t.id==="새로"){if(열쇠)새로();return}
   if(t.id==="열쇠넣기"){if(열쇠받기($("열쇠칸").value)){시작()}else 알("주소가 맞지 않아요 · 통째로 붙여 넣어 주세요");return}
   if(t.id==="다읽음"){var r=읽은();(D.보고||[]).forEach(function(x){r[x.id]=1});localStorage.setItem("ml.read",JSON.stringify(r));그리기();return}
   var d=t.dataset;
+  if(d.적){적는곳=적는곳===d.적?"":d.적;그리기();return}
+  if(d.적저){var 값들=["적클","적주","적수"].map(function(i){return $(i).value.replace(/[,원\s]/g,"")||"0"});if(!값들.every(function(v){return /^\d{1,9}$/.test(v)})){알("숫자만 적어 주세요");return}
+    보내기("실적넣기",JSON.stringify({곳:d.적저,클릭:값들[0],주문:값들[1],수익:값들[2]})).then(function(됨){if(됨){적는곳="";그리기()}});return}
   if(d.도||d.복){도.클릭(t);return}
   if(d.탭){if(d.탭===지금탭&&d.탭==="도구")도.처음();지금탭=d.탭;localStorage.setItem("ml.tab",지금탭);두번={};그리기();$("판").scrollTop=0;window.scrollTo(0,0);return}
   if(d.거){거름=d.거;그리기();return}
